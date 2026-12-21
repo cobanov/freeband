@@ -34,7 +34,7 @@ final class BandLink: NSObject, ObservableObject {
     /// `send` authenticates, sends the given protobuf commands encrypted, then lets go.
     /// `hold` is the held session; it starts only through `hold(_:)`.
     enum Purpose: Equatable {
-        case check, sync, live, send([Data]), hold, tap(TrialFace, ScoreSnapshot? = nil), liveSample(LiveSample)
+        case check, appCheck, sync, live, send([Data]), hold, tap(TrialFace, ScoreSnapshot? = nil), liveSample(LiveSample)
         /// Asks the band how it would pair (docs/BIND.md step 1) and stops there.
         case bindProbe
 
@@ -51,6 +51,7 @@ final class BandLink: NSObject, ObservableObject {
         var label: String {
             switch self {
             case .check: return "check"
+            case .appCheck: return "read app support"
             case .sync: return "sync"
             case .live: return "live"
             case .send: return "send"
@@ -247,6 +248,7 @@ final class BandLink: NSObject, ObservableObject {
     /// Activity files fetched / requested in this sync.
     @Published private(set) var fileProgress: (done: Int, total: Int)?
 
+    @Published private(set) var appCheck = AppSupportCheck()
     @Published private(set) var tapStatus: TapTransfer.Step?
     private(set) var tapBand: UUID?
     private(set) var selectedFace: TrialFace?
@@ -381,6 +383,7 @@ final class BandLink: NSObject, ObservableObject {
         let thisRun = run
         self.target = target
         self.purpose = purpose
+        if purpose == .appCheck { appCheck = AppSupportCheck() }
         if purpose.isSampling {
             sampleBand = target.id
             sampleCity = nil
@@ -450,6 +453,7 @@ final class BandLink: NSObject, ObservableObject {
     /// Ends live or sync early; what was read so far is kept. A held session stays.
     func stop() {
         guard active, purpose != .hold else { return }
+        if purpose == .appCheck { appCheck.stop("cancelled") }
         if purpose.isInstall { endTap("Stop") }
         note("stopped by user")
         finish()
@@ -636,6 +640,16 @@ final class BandLink: NSObject, ObservableObject {
 
     private func didAuthenticate() {
         authed = true
+        if purpose == .appCheck {
+            stage = .reading
+            guard transport == .v2, keys != nil else {
+                appCheck.stop("transport")
+                finish()
+                return
+            }
+            advanceAppCheck()
+            return
+        }
         if let id = target?.id { onIdentified?(id, keyIndex, peripheral?.name) }
         // Every session keeps the band's clock and time zone right (Mi Fitness may be gone) and
         // reads what the band is and how it is worn.
@@ -711,6 +725,20 @@ final class BandLink: NSObject, ObservableObject {
             guard let self, self.active else { return }
             self.note("time limit reached (\(Int(window)) s)")
             self.finish()
+        }
+    }
+
+    private func advanceAppCheck() {
+        guard active, authed, !finishing, purpose == .appCheck else { return }
+        guard let request = appCheck.request else { finish(); return }
+        let step = appCheck.step
+        appCheck.sent(seq)
+        sendCommand(request, encrypted: true)
+        after(8, run) { [weak self] in
+            guard let self, self.active, !self.finishing, self.purpose == .appCheck,
+                  self.appCheck.step == step else { return }
+            self.appCheck.timeout()
+            self.advanceAppCheck()
         }
     }
 
@@ -1083,6 +1111,7 @@ final class BandLink: NSObject, ObservableObject {
     /// An authenticated session: complete unless it was a sync whose file list never came or
     /// whose files did not all arrive (skipped, corrupt, or cut off by the time limit or a stop).
     private func completion() -> Outcome {
+        if purpose == .appCheck, let error = appCheck.error { return .partial(error) }
         if purpose.isSampling, case .stopped(let reason) = sampleState { return .partial(reason) }
         if purpose.isInstall {
             switch tapStatus {
@@ -1105,6 +1134,7 @@ final class BandLink: NSObject, ObservableObject {
 
     private func fail(_ error: LinkError) {
         guard active else { return }
+        if purpose == .appCheck { appCheck.stop(error.code) }
         if purpose.isSampling { sampleState = .stopped(error.message) }
         if purpose.isInstall, tapStatus?.terminal != true { tapStatus = .stopped(error.message) }
         note("error: \(error.code)")
@@ -1289,6 +1319,7 @@ final class BandLink: NSObject, ObservableObject {
                 send(MiFrame.encode(kind: MiFrame.kindAck, seq: packet.seq, payload: Data()))
                 decode(packet)
             case MiFrame.kindAck:
+                if purpose == .appCheck { appCheck.receipt(packet.seq) }
                 if purpose.isSampling, !finishing, packet.seq == sampleSeq, case .sent(let sample) = sampleState {
                     sampleState = .delivered(sample)
                 }
@@ -1324,6 +1355,7 @@ final class BandLink: NSObject, ObservableObject {
             body = MiCrypto.ctr(key: keys.decryptionKey, body)
         }
         if channel == 5 {
+            if purpose == .appCheck { return }
             receiveActivityChunk(body)
             return
         }
@@ -1334,6 +1366,17 @@ final class BandLink: NSObject, ObservableObject {
     /// One protobuf Command from the band, over either channel.
     private func handleCommandBytes(_ body: Data) {
         guard let command = PBMessage(body) else { return }
+        if purpose == .appCheck {
+            guard active, !finishing else { return }
+            if !authed {
+                if command.varints[1] == MiAuth.commandTypeAuth { handle(command) }
+                return
+            }
+            let was = appCheck.step
+            appCheck.receive(command)
+            if appCheck.step != was { advanceAppCheck() }
+            return
+        }
         // Weather replies can contain locations. Keep them out of diagnostic hex dumps.
         if command.varints[1] == 10 {
             if purpose.isSampling, active, authed, !finishing {

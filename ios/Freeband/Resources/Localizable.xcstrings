@@ -7249,6 +7249,126 @@
         }
       }
     },
+    "Check incomplete": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kontrol tamamlanamadı"
+          }
+        }
+      }
+    },
+    "Checking app support…": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Uygulama desteği kontrol ediliyor…"
+          }
+        }
+      }
+    },
+    "App list received": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Uygulama listesi alındı"
+          }
+        }
+      }
+    },
+    "No reply from the app service": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Uygulama servisi yanıt vermedi"
+          }
+        }
+      }
+    },
+    "App service replied without a list": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Servis yanıt verdi, liste alınamadı"
+          }
+        }
+      }
+    },
+    "Watch faces": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kadranlar"
+          }
+        }
+      }
+    },
+    "App menu": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Uygulama menüsü"
+          }
+        }
+      }
+    },
+    "Connection checks": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bağlantı kontrolleri"
+          }
+        }
+      }
+    },
+    "Couldn't save the check result.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sonuç kaydedilemedi."
+          }
+        }
+      }
+    },
+    "Read only. No apps, watch faces or settings are changed.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yalnızca bilgi okunuyor. Uygulamalar, kadranlar ve ayarlar değişmez."
+          }
+        }
+      }
+    },
+    "Return to Freeband": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Freeband’e dön"
+          }
+        }
+      }
+    },
+    "No list": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Liste yok"
+          }
+        }
+      }
+    },
     "Sent from iPhone": {
       "localizations": {
         "tr": {

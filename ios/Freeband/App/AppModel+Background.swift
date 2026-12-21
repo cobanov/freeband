@@ -61,7 +61,7 @@ extension AppModel {
 
     /// Syncs the selected band if its last complete sync is old. Returns when the session ended.
     func backgroundSync(_ reason: String, now: Date = Date()) async {
-        guard !isDemo, UserDefaults.standard.bool(forKey: "onboarded"), let band = selectedBand(), !link.phase.isBusy else { return }
+        guard !checkingApps, !isDemo, UserDefaults.standard.bool(forKey: "onboarded"), let band = selectedBand(), !link.phase.isBusy else { return }
         guard Self.backgroundSyncDue(lastSync: band.lastSyncAt, lastAttempt: lastBackgroundSync, now: now) else { return }
         lastBackgroundSync = now
         link.note("background sync: \(reason)")

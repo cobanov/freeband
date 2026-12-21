@@ -1,0 +1,82 @@
+import SwiftUI
+
+/// A developer launch opens this isolated view once. No command line flag on ordinary launches.
+struct AppSupportView: View {
+    @EnvironmentObject private var model: AppModel
+    @EnvironmentObject private var link: BandLink
+    @State private var started = false
+    @State private var unavailable = false
+    @State private var reportError = false
+
+    private var check: AppSupportCheck { link.appCheck }
+    private var done: Bool { unavailable || (check.ended && !link.phase.isBusy) }
+    private var title: String {
+        if unavailable || check.error != nil { return String(localized: "Check incomplete") }
+        if !done { return String(localized: "Checking app support…") }
+        if check.apps.hasPrefix("list-") { return String(localized: "App list received") }
+        if check.apps == "silent" { return String(localized: "No reply from the app service") }
+        return String(localized: "App service replied without a list")
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 22) {
+            Spacer()
+            Image(systemName: "applewatch.radiowaves.left.and.right")
+                .font(.system(size: 36)).foregroundStyle(.secondary)
+            Text(title).font(.title.bold())
+            if !done { ProgressView().controlSize(.regular) }
+            if !unavailable {
+                VStack(spacing: 14) {
+                    row(String(localized: "Watch faces"), check.faces)
+                    row(String(localized: "App menu"), check.menu)
+                    row("Quick Apps", check.apps)
+                    LabeledContent(String(localized: "Connection checks"), value: String(check.controls))
+                }.monospacedDigit()
+            }
+            if let error = check.error { Text(verbatim: error).font(.footnote) }
+            if reportError { Text("Couldn't save the check result.") }
+            Text("Read only. No apps, watch faces or settings are changed.")
+                .font(.subheadline).foregroundStyle(.secondary)
+            Spacer()
+            Button { model.leaveAppCheck() } label: {
+                Text("Return to Freeband").font(.headline).frame(maxWidth: .infinity, minHeight: 46)
+            }.buttonStyle(.borderedProminent).disabled(!done)
+        }
+        .padding(26)
+        .task {
+            guard !started else { return }
+            started = true
+            guard !model.isDemo, let band = model.selectedBand(),
+                  band.hardwareModel == TapTransfer.model || band.model == "band10pro",
+                  let target = model.target(for: band), !link.phase.isBusy else {
+                unavailable = true
+                save("done=yes error=no-target")
+                return
+            }
+            link.start(target, purpose: .appCheck)
+            save(check.summary)
+        }
+        .onChange(of: link.appCheck) { _, value in
+            if started && !unavailable { save(value.summary) }
+        }
+    }
+
+    private func row(_ caption: String, _ state: String) -> some View {
+        let value: String
+        switch state {
+        case "pending": value = "…"
+        case "silent": value = String(localized: "No reply")
+        case "reply-without-list": value = String(localized: "No list")
+        default: value = state.hasPrefix("list-") ? String(state.dropFirst(5)) : state
+        }
+        return LabeledContent(caption, value: value)
+    }
+
+    private func save(_ report: String) {
+        // A single local cache file with anonymous aggregate GET outcomes only.
+        let url = URL.cachesDirectory.appending(path: "app-support-check.txt")
+        let line = "time=\(Int(Date().timeIntervalSince1970)) \(report)\n"
+        do { try Data(line.utf8).write(to: url, options: .atomic) }
+        catch { reportError = true }
+    }
+}

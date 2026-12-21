@@ -51,7 +51,9 @@ struct RootView: View {
 
     var body: some View {
         Group {
-            if (onboarded || session.isDemo) && !showsOnboarding {
+            if model.checkingApps {
+                AppSupportView()
+            } else if (onboarded || session.isDemo) && !showsOnboarding {
                 VStack(spacing: 0) {
                     if session.isDemo { DemoBanner() }
                     TabView(selection: $router.tab) {
@@ -85,7 +87,7 @@ struct RootView: View {
         .onChange(of: scenePhase) { _, phase in
             // Live mode keeps the band measuring; never leave it running in the background.
             if phase == .background { model.enterBackground() }
-            if phase == .active {
+            if phase == .active && !model.checkingApps {
                 model.refreshSharedLocation()
                 autoSync()
                 // A held session waiting out a retry opens now (after the sync, if one started).
@@ -121,7 +123,7 @@ struct RootView: View {
         #if DEBUG
         if DemoData.variant(ProcessInfo.processInfo.arguments) != nil { return }
         #endif
-        guard !session.isDemo else { return }
+        guard !model.checkingApps, !session.isDemo else { return }
         model.autoSyncIfNeeded(band, onboarded: onboarded)
     }
 

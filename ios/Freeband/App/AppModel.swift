@@ -12,6 +12,7 @@ import UserNotifications
 /// (the account server and web access were removed on 2026-11-14: nobody used them).
 @MainActor
 final class AppModel: ObservableObject {
+    @Published private(set) var checkingApps = ProcessInfo.processInfo.arguments.contains("-check-band-apps")
     let link: BandLink
     let context: ModelContext
     let ingest: ActivityIngest
@@ -98,10 +99,20 @@ final class AppModel: ObservableObject {
             // At launch, also when iOS relaunches the app in the background for the held session.
             // The log line marks a new process: what came before it in the log is gone.
             link.note("— app started")
+            if checkingApps { return }
             updateHold()
             watchHeldSession()
             Task { await self.launchMaintenance() }
         }
+    }
+
+    func leaveAppCheck() {
+        guard checkingApps, !link.phase.isBusy else { return }
+        checkingApps = false
+        guard !isDemo else { return }
+        updateHold()
+        watchHeldSession()
+        Task { await self.launchMaintenance() }
     }
 
     // MARK: band sessions
@@ -114,6 +125,7 @@ final class AppModel: ObservableObject {
     }
 
     func start(_ band: Band, _ purpose: BandLink.Purpose) {
+        guard !checkingApps || purpose == .appCheck else { return }
         guard let target = target(for: band) else { return }
         sessionDrafts = []
         sessionIngest = IngestSummary()
@@ -216,6 +228,7 @@ final class AppModel: ObservableObject {
 
     /// Holds a session with the selected band while Stay connected is on; lets go otherwise.
     func updateHold() {
+        guard !checkingApps else { return }
         guard !isDemo, UserDefaults.standard.bool(forKey: Self.stayConnectedKey) else {
             link.hold(nil)
             return
@@ -342,6 +355,7 @@ final class AppModel: ObservableObject {
     /// `lastSyncAt` moves only on a complete session. Files that arrived are parsed whatever the
     /// outcome; webhooks get `sync.completed` or `sync.partial`, nothing on failure.
     private func sessionEnded(_ id: UUID, _ outcome: BandLink.Outcome) {
+        if link.purpose == .appCheck { return }
         if let sent = sleepWriteBack, sent.bandID == id {
             sleepWriteBack = nil
             if outcome == .complete { UserDefaults.standard.set(sent.wake, forKey: "sleepToBandWake.\(id.uuidString)") }
