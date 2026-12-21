@@ -11,3 +11,9 @@
 - [UNVERIFIED] On the device, verify both preparation replies, the negotiated size, ACK pacing through wraparound, a matching result and opening the counter. Confirm a separate native launch after the user opts in on the band. An iPhone upload alone cannot confirm either runtime.
 
 The prototype resources are derived from m0tral/MiWatchNativeApps (7d04483) and hassan-xsf/band-face-pack (07be26b). See the Tap notices distributed with the app. No personal records, band identifiers or credentials are bundled.
+
+## Device results
+
+[MEASURED] 2026-12-21, Xiaomi Smart Band 10 Pro Global M2552B1, firmware 3.201.026, Freeband 0.5.3 (121). After the in-place update and the direct install workflow, the owner confirmed that Freeband Tap appeared on the band and the +1 control incremented the counter. This confirms execution of the interactive Lua face. No per-packet trace was collected. The phone had synced successfully using its existing pairing without Mi Fitness. This test does not establish RPK support, iPhone-to-app messaging or a persistent native installation.
+
+[MEASURED] In the same session, after the optional on-watch confirmation, the owner separately opened Freeband Tap **from the band’s application menu** and confirmed +1 worked there too. This tests the ARM C/LVGL application independently of the Lua counter. The menu entry is designed to last until a band restart. No reboot or persistence test was performed.
