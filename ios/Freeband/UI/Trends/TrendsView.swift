@@ -7,7 +7,7 @@ struct TrendsView: View {
     @EnvironmentObject private var model: AppModel
     @AppStorage("trendRange") private var rangeValue = TrendRange.month.rawValue
 
-    static let metrics: [TrendMetric] = [.recovery, .sleepHours, .strain, .restingHeartRate, .steps, .bloodOxygen, .stress]
+    static let metrics: [TrendMetric] = [.recovery, .sleepHours, .strain, .restingHeartRate, .hrv, .steps, .bloodOxygen, .stress]
 
     private var range: Binding<TrendRange> {
         Binding(get: { TrendRange(rawValue: rangeValue) ?? .month }, set: { rangeValue = $0.rawValue })
@@ -197,6 +197,7 @@ extension TrendMetric {
     func display(_ value: Double) -> String {
         switch self {
         case .sleepHours: FBFormat.duration(minutes: value * 60)
+        case .hrv: "\(FBFormat.number(value)) ms"
         case .restingHeartRate: FBFormat.bpm(value)
         case .bloodOxygen: FBFormat.percent(value / 100)
         case .activeMinutes: String(localized: "\(Int(value.rounded())) min")

@@ -97,6 +97,7 @@ final class HealthHistory {
 
     func value(_ metric: TrendMetric, on day: DayKey) -> Double? {
         switch metric {
+        case .hrv: score(day)?.hrv
         case .recovery: score(.recovery, day)
         case .sleepScore: score(.sleep, day)
         case .strain: score(.strain, day)

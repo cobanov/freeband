@@ -50,6 +50,7 @@ struct ScoreArc: View {
     var style: Style = .home
     /// Shows the band word in the gap. Defaults to on for `.detail`.
     var showsWord: Bool?
+    var dashboardSize: CGFloat?
 
     @ScaledMetric(relativeTo: .title2) private var homeDiameter: CGFloat = 104
     @ScaledMetric(relativeTo: .largeTitle) private var detailDiameter: CGFloat = 200
@@ -63,7 +64,8 @@ struct ScoreArc: View {
     private var diameter: CGFloat {
         // Scales with Dynamic Type, capped so three still fit a phone; at XXL and up Home
         // switches the triad to rows of compact arcs anyway.
-        switch style {
+        if let dashboardSize { return dashboardSize }
+        return switch style {
         case .home: min(homeDiameter, 150)
         case .detail: min(detailDiameter, 280)
         case .compact: min(compactDiameter, 88)
@@ -72,7 +74,8 @@ struct ScoreArc: View {
     }
 
     private var stroke: CGFloat {
-        switch style {
+        if let dashboardSize { return dashboardSize * 0.085 }
+        return switch style {
         case .home: FBStroke.arcHome
         case .detail: FBStroke.arcDetail
         case .compact: 6

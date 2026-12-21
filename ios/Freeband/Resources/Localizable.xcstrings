@@ -7758,6 +7758,116 @@
           }
         }
       }
+    },
+    "Change since the previous day": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Önceki güne göre"
+          }
+        }
+      }
+    },
+    "Active minutes · %lld → %lld": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aktif dakika · %lld → %lld"
+          }
+        }
+      }
+    },
+    "Sleep duration limit": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Uyku süresi sınırı"
+          }
+        }
+      }
+    },
+    "Recovery rose by %lld points": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Toparlanma %lld puan arttı"
+          }
+        }
+      }
+    },
+    "Recovery fell by %lld points": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Toparlanma %lld puan düştü"
+          }
+        }
+      }
+    },
+    "No meaningful change in the recorded inputs.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ölçümlerin puana katkısı aynı kaldı."
+          }
+        }
+      }
+    },
+    "The available inputs changed. Their individual contributions can’t be compared.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "İki günde farklı ölçümler kullanıldığı için katkılar ayrı ayrı karşılaştırılamıyor."
+          }
+        }
+      }
+    },
+    "Day timeline": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Günün akışı"
+          }
+        }
+      }
+    },
+    "24 hours": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "24 saat"
+          }
+        }
+      }
+    },
+    "Largest effect · %@ %@ pts": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En büyük etki · %1$@ %2$@ puan"
+          }
+        }
+      }
+    },
+    "Contributions in score points. Totals can differ slightly due to rounding.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Katkılar puan olarak gösterilir. Yuvarlama nedeniyle toplam biraz farklı olabilir."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

@@ -813,5 +813,16 @@ near("and is untouched below", oxygen.low, 98 - 2 * 1.4826)
 
 // MARK: - Done
 
+let scBefore: [ScoreChange.Input] = [.init("duration", 3, 40), .init("rem", 1, 100), .init("dip", 2, nil)]
+let scNow: [ScoreChange.Input] = [.init("rem", 1, 80), .init("duration", 3, 80)]
+let sc = ScoreChange(before: scBefore, now: scNow, durationLead: 10)
+near("normalized duration", sc?.effects.first?.points, 30)
+near("duration cap released", sc?.effects.first(where: { $0.id == "durationLimit" })?.points, 5)
+near("net movement after cap", sc?.effects.reduce(0) { $0 + $1.points }, 30)
+check("coverage changed", ScoreChange(before: scBefore, now: Array(scNow.prefix(1))) == nil)
+check("weights changed", ScoreChange(before: scBefore, now: [.init("duration", 1, 40), .init("rem", 1, 100)]) == nil)
+check("no effect for equal days", ScoreChange(before: scBefore, now: scBefore)?.effects.isEmpty == true)
+check("no division without contributors", ScoreChange(before: [], now: []) == nil)
+
 print("\(passed) passed, \(failed) failed")
 exit(failed == 0 ? 0 : 1)

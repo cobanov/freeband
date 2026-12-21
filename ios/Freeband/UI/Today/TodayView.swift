@@ -183,11 +183,13 @@ private struct TodayContent: View {
 
                 if !isFirstSync {
                     VStack(spacing: FBSpace.xs) {
-                        hero
-                        pillars
+                        DailyScores(history: history, day: day)
                         Card {
+                            VStack(alignment: .leading, spacing: FBSpace.s) {
+                                SectionHeader(title: String(localized: "Day timeline"), trailing: String(localized: "24 hours"))
                             DayTrace(minutes: dayMinutes, sleep: daySleep, dayStart: day.date, now: isToday ? Date() : nil,
                                      nightHeart: dayNightHeart, workouts: dayWorkouts)
+                            }
                         }
                     }
                     .opacity(syncing ? 0.5 : 1)
@@ -229,7 +231,7 @@ private struct TodayContent: View {
             .padding(.horizontal, FBSpace.gutter)
             .padding(.top, FBSpace.xs)
             .padding(.bottom, FBSpace.xl)
-            .animation(FBMotion.standard, value: router.isFinding)
+            .fbStateAnimation(router.isFinding)
         }
         .fbScreen()
         .refreshable { await model.syncAndWait(band) }
@@ -306,90 +308,6 @@ private struct TodayContent: View {
     /// Nights with a resting heart rate so far, the recovery baseline's minimum is three.
     private var calibratingNights: Int {
         min(3, history.baselineDays(.restingHeartRate, before: day.adding(days: 1)))
-    }
-
-    // MARK: scores
-
-    /// Recovery leads the day: its ring, and beside it what it was made of.
-    private var hero: some View {
-        NavigationLink(value: Route.score(.recovery, day: day.index)) {
-            Card(padding: FBSpace.m) {
-                let layout = dynamicTypeSize >= .xLarge ? AnyLayout(VStackLayout(spacing: FBSpace.m)) : AnyLayout(HStackLayout(spacing: FBSpace.m))
-                layout {
-                    ScoreArc(kind: .recovery, value: history.score(.recovery, day), style: .hero)
-                    VStack(alignment: .leading, spacing: FBSpace.xs) {
-                        VStack(alignment: .leading, spacing: 0) {
-                            Text(ScoreKind.recovery.name)
-                                .textStyle(.headline)
-                                .foregroundStyle(.textPrimary)
-                            Text(history.score(.recovery, day).map { ScoreKind.recovery.band(for: $0).word } ?? String(localized: "No data"))
-                                .textStyle(.subhead)
-                                .foregroundStyle(.textSecondary)
-                        }
-                        ViewThatFits(in: .horizontal) {
-                            recoveryFacts(stacked: false)
-                            recoveryFacts(stacked: true)
-                        }
-                        confidenceMarker(.recovery)
-                    }
-                }
-            }
-        }
-        .buttonStyle(.plain)
-    }
-
-    private func recoveryFacts(stacked: Bool) -> some View {
-        VStack(alignment: .leading, spacing: FBSpace.xxs) {
-            fact(TodayMetric.restingHeartRate.title, history.settledRestingHR(day).map(FBFormat.bpm), stacked)
-            fact(String(localized: "HRV"), history.score(day)?.hrv.map { String(localized: "\(Int($0.rounded())) ms") }, stacked)
-            fact(TodayMetric.sleep.title, history.sleepMinutes(day).map { FBFormat.duration(minutes: $0) }, stacked)
-        }
-    }
-
-    private func fact(_ label: String, _ value: String?, _ stacked: Bool) -> some View {
-        let layout = stacked ? AnyLayout(VStackLayout(alignment: .leading, spacing: 0))
-            : AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: FBSpace.xxs))
-        return layout {
-            Text(label).textStyle(stacked ? .caption : .subhead).foregroundStyle(.textSecondary)
-                .fixedSize(horizontal: !stacked, vertical: true)
-            if !stacked { Spacer(minLength: 0) }
-            Text(value ?? "–").textStyle(.figureS)
-                .foregroundStyle(value == nil ? Color.textTertiary : Color.textPrimary)
-                .fixedSize(horizontal: !stacked, vertical: true)
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .accessibilityElement(children: .combine)
-    }
-
-    /// Sleep and Strain, side by side; one under the other at large text sizes.
-    private var pillars: some View {
-        let layout = dynamicTypeSize >= .xxLarge ? AnyLayout(VStackLayout(spacing: FBSpace.xs)) : AnyLayout(HStackLayout(spacing: FBSpace.xs))
-        return layout {
-            ForEach([ScoreKind.sleep, .strain]) { kind in
-                NavigationLink(value: Route.score(kind, day: day.index)) {
-                    Card {
-                        VStack(alignment: .leading, spacing: FBSpace.xxs) {
-                            ScoreTile(kind: kind, value: history.score(kind, day), layout: .row)
-                            confidenceMarker(kind)
-                        }
-                    }
-                }
-                .buttonStyle(.plain)
-            }
-        }
-    }
-
-    @ViewBuilder private func confidenceMarker(_ kind: ScoreKind) -> some View {
-        if history.score(kind, day) != nil, let confidence = history.confidence(kind, day), confidence.level.isLow {
-            HStack(spacing: FBSpace.xxs) {
-                Image(systemName: "circle.lefthalf.filled")
-                    .font(.system(size: 10))
-                    .accessibilityHidden(true)
-                Text("Low confidence")
-            }
-            .textStyle(.caption)
-            .foregroundStyle(.textSecondary)
-        }
     }
 
     // MARK: metrics

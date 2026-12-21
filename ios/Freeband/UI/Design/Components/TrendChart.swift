@@ -38,7 +38,7 @@ enum TrendMark: Sendable { case line, bars }
 /// The metrics Trends shows, with their chart form: lines for scores, resting HR, SpO₂ and
 /// stress; bars for steps, sleep hours, strain and active minutes.
 enum TrendMetric: String, CaseIterable, Identifiable, Sendable {
-    case recovery, sleepScore, strain, sleepHours, restingHeartRate, steps, bloodOxygen, stress, activeMinutes
+    case recovery, sleepScore, strain, sleepHours, restingHeartRate, hrv, steps, bloodOxygen, stress, activeMinutes
 
     var id: String { rawValue }
 
@@ -48,6 +48,7 @@ enum TrendMetric: String, CaseIterable, Identifiable, Sendable {
         case .sleepScore: String(localized: "Sleep score")
         case .strain: String(localized: "Strain")
         case .sleepHours: String(localized: "Sleep")
+        case .hrv: "HRV"
         case .restingHeartRate: String(localized: "Resting heart rate")
         case .steps: String(localized: "Steps")
         case .bloodOxygen: String(localized: "Blood oxygen")
@@ -60,6 +61,7 @@ enum TrendMetric: String, CaseIterable, Identifiable, Sendable {
         switch self {
         case .sleepHours: String(localized: "hours")
         case .restingHeartRate: String(localized: "bpm")
+        case .hrv: "ms"
         case .bloodOxygen: "%"
         case .activeMinutes: String(localized: "min")
         default: nil
@@ -78,7 +80,7 @@ enum TrendMetric: String, CaseIterable, Identifiable, Sendable {
         switch self {
         case .sleepScore, .sleepHours: .sleep
         case .strain, .steps, .activeMinutes: .activity
-        case .restingHeartRate: .heart
+        case .hrv, .restingHeartRate: .heart
         case .recovery, .bloodOxygen, .stress: .textPrimary
         }
     }
