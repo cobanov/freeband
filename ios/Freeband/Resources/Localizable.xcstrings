@@ -7518,6 +7518,176 @@
           }
         }
       }
+    },
+    "Notification permissions": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bildirim izinleri"
+          }
+        }
+      }
+    },
+    "iPhone notifications": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iPhone bildirimleri"
+          }
+        }
+      }
+    },
+    "Freeband alerts": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Freeband uyarıları"
+          }
+        }
+      }
+    },
+    "Background refresh": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Arka planda yenileme"
+          }
+        }
+      }
+    },
+    "If some messages are missing, check Focus, the source app’s Notification Center setting and Do Not Disturb on the band.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bazı mesajlar gelmiyorsa Odak’ı, ilgili uygulamanın Bildirim Merkezi iznini ve bileklikte Rahatsız Etme modunu kontrol et."
+          }
+        }
+      }
+    },
+    "Allowed for Find Phone and the morning summary.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Telefonumu Bul ve sabah özeti için izin var."
+          }
+        }
+      }
+    },
+    "Limited permission. Review notification settings.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "İzin sınırlı. Bildirim ayarlarını kontrol et."
+          }
+        }
+      }
+    },
+    "Off. Tap to open iPhone settings.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kapalı. iPhone ayarlarını açmak için dokun."
+          }
+        }
+      }
+    },
+    "Tap to allow Find Phone and morning alerts.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Telefonumu Bul ve sabah özeti için izin vermek üzere dokun."
+          }
+        }
+      }
+    },
+    "Checking…": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kontrol ediliyor…"
+          }
+        }
+      }
+    },
+    "Low Power Mode can delay sync.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Düşük Güç Modu eşitlemeyi geciktirebilir."
+          }
+        }
+      }
+    },
+    "Available. iOS decides when to sync.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Açık. Eşitleme zamanını iOS belirler."
+          }
+        }
+      }
+    },
+    "Restricted. Check Settings → General → Background App Refresh.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kısıtlı. Ayarlar → Genel → Arka Planda Uygulama Yenile’yi kontrol et."
+          }
+        }
+      }
+    },
+    "iOS allows sharing with this band.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iOS bu bileklikle paylaşıma izin veriyor."
+          }
+        }
+      }
+    },
+    "Check Settings → Bluetooth → ⓘ → Share System Notifications.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ayarlar → Bluetooth → ⓘ → Sistem Bildirimlerini Paylaş seçeneğini kontrol et."
+          }
+        }
+      }
+    },
+    "Bluetooth is unavailable. Check iPhone settings.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bluetooth kullanılamıyor. iPhone ayarlarını kontrol et."
+          }
+        }
+      }
+    },
+    "No connected band to check. Sync and check Bluetooth sharing.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bileklik bağlı görünmüyor. Eşitle ve Bluetooth paylaşımını kontrol et."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

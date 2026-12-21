@@ -46,3 +46,16 @@ struct MessageReceipt {
         return true
     }
 }
+
+enum SharingState: String {
+    case offline, unknown, unconfirmed, authorized
+
+    init(bluetooth: Bool, authorized: Bool?) {
+        guard bluetooth else { self = .offline; return }
+        switch authorized {
+        case nil: self = .unknown
+        case false?: self = .unconfirmed
+        case true?: self = .authorized
+        }
+    }
+}

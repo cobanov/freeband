@@ -107,6 +107,9 @@ final class AppModel: ObservableObject {
             if checkingApps { return }
             updateHold()
             watchHeldSession()
+            if ProcessInfo.processInfo.arguments.contains("-connection-review") {
+                Task { await self.captureConnectionReview() }
+            }
             Task { await self.launchMaintenance() }
         }
     }

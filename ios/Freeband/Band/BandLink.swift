@@ -552,6 +552,15 @@ final class BandLink: NSObject, ObservableObject {
 
     /// The band this phone connected to before, by its CoreBluetooth identifier, for a pending
     /// connection while iOS has no connection to it.
+    /// Read-only. A nil result must never be presented as a denied permission.
+    func sharingState(for id: UUID) -> SharingState {
+        guard central.state == .poweredOn else { return .offline }
+        let saved = UserDefaults.standard.string(forKey: "peripheral.\(id.uuidString)")
+        let p = central.retrieveConnectedPeripherals(withServices: [Self.fe95])
+            .first { $0.identifier.uuidString == saved }
+        return SharingState(bluetooth: true, authorized: p?.ancsAuthorized)
+    }
+
     private func knownPeripheral() -> CBPeripheral? {
         guard let id = target?.id,
               let stored = UserDefaults.standard.string(forKey: "peripheral.\(id.uuidString)"),

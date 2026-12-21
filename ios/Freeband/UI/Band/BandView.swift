@@ -120,6 +120,7 @@ private struct BandPage: View {
                     .buttonStyle(.fbRow)
                     NavigationLink(value: Route.bandOptions(band.id)) {
                         ListRow(title: String(localized: "Connection and data"),
+                                subtitle: String(localized: "Notification permissions"),
                                 value: stayConnected ? String(localized: "Stays connected") : nil, systemImage: "link")
                     }
                     .buttonStyle(.fbRow)

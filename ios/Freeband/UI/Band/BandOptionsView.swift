@@ -1,5 +1,6 @@
 import SwiftData
 import SwiftUI
+import UserNotifications
 
 /// How Freeband and the band deal with each other: the held connection, what happens to
 /// records once Freeband has them, and what the phone tells the band. Each switch is off until
@@ -10,6 +11,8 @@ struct BandOptionsView: View {
     @EnvironmentObject private var model: AppModel
     @EnvironmentObject private var link: BandLink
     @Query private var matches: [Band]
+    @Environment(\.scenePhase) private var scenePhase
+    @State private var state = NotificationReadiness()
     @AppStorage(AppModel.stayConnectedKey) private var stayConnected = false
     @AppStorage(AppModel.clearBandKey) private var clearBand = false
     @AppStorage(AppModel.shareLocationKey) private var shareLocation = false
@@ -41,6 +44,9 @@ struct BandOptionsView: View {
                             accessory: .toggle(Binding(get: { stayConnected }, set: { model.setStayConnected($0) })),
                             showsDivider: false)
                 }
+                if !model.isDemo || DebugScreen.current == .connection {
+                    notificationStatus
+                }
                 group(String(localized: "Records")) {
                     ListRow(title: String(localized: "Clear the band after sync"),
                             subtitle: String(localized: "The band deletes records Freeband has stored. Mi Fitness won't get them."),
@@ -60,9 +66,54 @@ struct BandOptionsView: View {
             .padding(.horizontal, FBSpace.gutter)
             .padding(.bottom, FBSpace.xl)
         }
+        .task(id: scenePhase) { await refresh() }
+        .onChange(of: link.holdState) { Task { await refresh() } }
+        .onChange(of: link.bluetooth) { Task { await refresh() } }
+        .onChange(of: link.phase) { _, phase in
+            if !phase.isBusy { Task { await refresh() } }
+        }
         .fbScreen()
         .navigationTitle(String(localized: "Connection and data"))
         .navigationBarTitleDisplayMode(.inline)
+    }
+
+    private func refresh() async {
+        guard scenePhase == .active else { return }
+        if model.isDemo || DebugScreen.current == .connection {
+            #if DEBUG
+            if ProcessInfo.processInfo.arguments.contains("-freeband-demo") {
+                state = NotificationReadiness(sharing: .authorized, alerts: .authorized, refresh: true)
+                return
+            }
+            #endif
+            if model.isDemo { return }
+        }
+        state = await model.readiness(bandID)
+    }
+
+    private var notificationStatus: some View {
+        VStack(alignment: .leading, spacing: FBSpace.xs) {
+            group(String(localized: "Notification permissions")) {
+                ListRow(title: String(localized: "iPhone notifications"),
+                        subtitle: state.sharing.detail, systemImage: state.sharing == .authorized ? "checkmark.circle" : "iphone", accessory: .none)
+                Button {
+                    if state.alerts == .notDetermined {
+                        Task {
+                            _ = try? await UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound])
+                            await refresh()
+                        }
+                    } else {
+                        BandPresentation.openSystemSettings()
+                    }
+                } label: {
+                    ListRow(title: String(localized: "Freeband alerts"), subtitle: state.alertDetail, systemImage: "bell")
+                }
+                .buttonStyle(.fbRow)
+                ListRow(title: String(localized: "Background refresh"),
+                        subtitle: state.refreshDetail, systemImage: "arrow.clockwise", accessory: .none, showsDivider: false)
+            }
+            Footnote(String(localized: "If some messages are missing, check Focus, the source app’s Notification Center setting and Do Not Disturb on the band."))
+        }
     }
 
     private func group(_ title: String, @ViewBuilder rows: () -> some View) -> some View {
