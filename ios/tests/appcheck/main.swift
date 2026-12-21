@@ -103,3 +103,13 @@ quiet.receive(device); quiet.timeout(); quiet.timeout()
 precondition(quiet.request == MiAuth.batteryCommand() && !quiet.validMenu)
 quiet.receive(power)
 precondition(quiet.ended && quiet.attempts == 0)
+var observe = AppSupportCheck(prepareMini: true, observe: true)
+for answer in [device,activeFace,syntheticMenu,power] { observe.receive(answer) }
+precondition(observe.step == .observing && observe.request == nil && observe.attempts == 0)
+observe.receive(power)
+precondition(observe.step == .observing && !observe.ended)
+var expired = observe
+expired.timeout()
+precondition(expired.error == "timeout-observing" && expired.ended)
+observe.stop("disconnected")
+precondition(observe.ended && observe.error == "disconnected" && observe.tapMenu && observe.currentIsScores == true)

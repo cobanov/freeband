@@ -7419,6 +7419,36 @@
         }
       }
     },
+    "Waiting for the band to restart": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bilekliğin yeniden başlaması bekleniyor"
+          }
+        }
+      }
+    },
+    "Band disconnected": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bileklik bağlantısı kesildi"
+          }
+        }
+      }
+    },
+    "Stop waiting": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Beklemeyi durdur"
+          }
+        }
+      }
+    },
     "Sent from iPhone": {
       "localizations": {
         "tr": {

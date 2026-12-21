@@ -386,7 +386,8 @@ final class BandLink: NSObject, ObservableObject {
         if purpose == .appCheck {
             let options = ProcessInfo.processInfo.arguments
             appCheck = AppSupportCheck(prepareMini: options.contains("-prepare-freeband-mini"),
-                                       menuOnly: options.contains("-check-tap-menu"))
+                                       menuOnly: options.contains("-check-tap-menu"),
+                                       observe: options.contains("-observe-tap-restart"))
         }
         if purpose.isSampling {
             sampleBand = target.id
@@ -734,6 +735,14 @@ final class BandLink: NSObject, ObservableObject {
 
     private func advanceAppCheck() {
         guard active, authed, !finishing, purpose == .appCheck else { return }
+        if appCheck.step == .observing {
+            after(180, run) { [weak self] in
+                guard let self, self.active, !self.finishing, self.appCheck.step == .observing else { return }
+                self.appCheck.timeout()
+                self.finish()
+            }
+            return
+        }
         guard let request = appCheck.request else { finish(); return }
         let step = appCheck.step
         appCheck.sent(seq)

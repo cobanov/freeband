@@ -1,16 +1,22 @@
 import SwiftUI
+import UIKit
 
 /// A developer launch opens this isolated view once. No command line flag on ordinary launches.
 struct AppSupportView: View {
     @EnvironmentObject private var model: AppModel
     @EnvironmentObject private var link: BandLink
     @State private var started = false
+    @State private var savedIdle: Bool?
     @State private var unavailable = false
     @State private var reportError = false
 
     private var check: AppSupportCheck { link.appCheck }
     private var done: Bool { unavailable || (check.ended && !link.phase.isBusy) }
     private var title: String {
+        if check.step == .observing { return String(localized: "Waiting for the band to restart") }
+        if check.observe && check.validMenu && check.error == "disconnected" {
+            return String(localized: "Band disconnected")
+        }
         if unavailable || check.error != nil { return String(localized: "Check incomplete") }
         if !done { return String(localized: "Checking app support…") }
         if check.menuOnly {
@@ -32,6 +38,9 @@ struct AppSupportView: View {
                 .font(.system(size: 36)).foregroundStyle(.secondary)
             Text(title).font(.title.bold())
             if !done { ProgressView().controlSize(.regular) }
+            if check.step == .observing {
+                Button("Stop waiting") { link.stop() }
+            }
             if !unavailable {
                 VStack(spacing: 14) {
                     row(String(localized: "Watch faces"), check.faces)
@@ -72,6 +81,18 @@ struct AppSupportView: View {
         }
         .onChange(of: link.appCheck) { _, value in
             if started && !unavailable { save(value.summary) }
+            if value.step == .observing && savedIdle == nil {
+                savedIdle = UIApplication.shared.isIdleTimerDisabled
+                UIApplication.shared.isIdleTimerDisabled = true
+            } else if value.ended { restoreIdle() }
+        }
+        .onDisappear { restoreIdle() }
+    }
+
+    private func restoreIdle() {
+        if let savedIdle {
+            UIApplication.shared.isIdleTimerDisabled = savedIdle
+            self.savedIdle = nil
         }
     }
 

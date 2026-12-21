@@ -15,6 +15,7 @@ final class AppModel: ObservableObject {
     @Published private(set) var checkingApps = ProcessInfo.processInfo.arguments.contains("-check-band-apps")
         || ProcessInfo.processInfo.arguments.contains("-prepare-freeband-mini")
         || ProcessInfo.processInfo.arguments.contains("-check-tap-menu")
+        || ProcessInfo.processInfo.arguments.contains("-observe-tap-restart")
     let link: BandLink
     let context: ModelContext
     let ingest: ActivityIngest

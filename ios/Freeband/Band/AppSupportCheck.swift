@@ -3,14 +3,16 @@ import Foundation
 /// GETs by default. Only a separate developer launch may request Mini readiness. See docs/FREEBAND-APP-CHECK.md. Discard the item details immediately.
 struct AppSupportCheck: Equatable {
     enum Step: String {
-        case identity, faces, menu, before, list, middle, retry, prepare, after, done
+        case identity, faces, menu, before, list, middle, retry, prepare, after, observing, done
     }
 
     let prepareMini: Bool
     let menuOnly: Bool
-    init(prepareMini: Bool = false, menuOnly: Bool = false) {
-        self.menuOnly = menuOnly
-        self.prepareMini = prepareMini && !menuOnly
+    let observe: Bool
+    init(prepareMini: Bool = false, menuOnly: Bool = false, observe: Bool = false) {
+        self.observe = observe
+        self.menuOnly = menuOnly || observe
+        self.prepareMini = prepareMini && !menuOnly && !observe
     }
     private(set) var tapIdentity = "none"
     private(set) var tapPosition = 0
@@ -81,7 +83,7 @@ struct AppSupportCheck: Equatable {
             cmd.varint(2, 1)
             cmd.message(22, app)
             return cmd.data
-        case .done: return nil
+        case .observing, .done: return nil
         }
     }
 
@@ -181,6 +183,7 @@ struct AppSupportCheck: Equatable {
             switch step {
             case .before: step = prepareMini ? .prepare : .list
             case .middle: step = apps == "silent" ? .retry : .done
+            case .after where observe && validMenu: step = .observing
             default: step = .done
             }
         default: break
@@ -191,7 +194,7 @@ struct AppSupportCheck: Equatable {
         let done = ended ? "yes" : "no"
         if menuOnly {
             func flag(_ value: Bool?) -> String { value.map { $0 ? "1" : "0" } ?? "-" }
-            return "mode=tap done=\(done) step=\(step.rawValue) error=\(error ?? "none") match=\(matched) " +
+            return "mode=\(observe ? "watch" : "tap") done=\(done) step=\(step.rawValue) error=\(error ?? "none") match=\(matched) " +
                 "faces=\(faces) tapFace=\(tapFace) activeTap=\(flag(currentIsTap)) activeScores=\(flag(currentIsScores)) " +
                 "menu=\(menu) tap=\(tapIdentity) position=\(tapPosition) hidden=\(flag(tapHidden)) " +
                 "flag4=\(flag(tapField4)) flagged=\(flaggedCount) controls=\(controls)"
