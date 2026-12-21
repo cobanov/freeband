@@ -664,6 +664,11 @@ Oturum sınırları:
 
 Not: "Mi Band 9 Active", Band 9 / 10'dan farklı bir platform; v1 manuel ölçüm ve v4 günlük özet o cihaza özgü olabilir. [TAHMİN] Band 10 ve 10 Pro kodlayıcıları deneysel işaretli. [KOD] `XD/watches/MiBand10Coordinator.java:51-54`, `XD/watches/MiBand10ProCoordinator.java:40-43`
 
+**Band 9** [ÖLÇÜM] Smart Band 9 `M2345B1`, firmware 3.1.35, 2026-12-22, uygulamanın günlüğünden: DailyDetails **v4**, DailySummary **v5**, SleepDetails **v4, SUMMARY**. SleepStages, ManualSamples ve antrenman dosyası bu günlükte yok. Dosyaların içeriği bandın ekranıyla karşılaştırılmadı.
+
+- Kanal BLE V2: `FE95` altında `005E` ve `005F` (ikisi de write-without-response, notify) ve `0050` (read).
+- Üç senkronun her birinde uygulama 5 dosya istedi, 36 dosya geldi: bant, istenmeyen eski dosyaları da yeniden gönderiyor. Üç senkronda da hata satırı yok. Nedeni bilinmiyor; dosyaların ACK'lenmemiş olması olabilir (o senkronlarda hiç ACK gönderilmedi) [TAHMİN].
+
 **Swift tarafı hangi sürümün geldiğini sabit kodlamamalı**: her dosyada `version` okunup tabloya bakılmalı, bilinmeyen sürüm ham olarak saklanmalı (bölüm 10).
 
 ## 10. Swift uygulamasının savunmacı ele alması gerekenler
