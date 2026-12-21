@@ -126,6 +126,8 @@ struct RootView: View {
     }
 
     private func applyDebugScreen() {
+        // A developer launch can show the experiment, but cannot initiate any transfer.
+        if ProcessInfo.processInfo.arguments.contains("-show-freeband-live") { router.tab = .band; return }
         #if DEBUG
         guard let screen = DebugScreen.current else { return }
         let today = DayKey.current(model.today).index + DebugScreen.dayOffset

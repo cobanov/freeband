@@ -2,7 +2,17 @@ import Foundation
 import CryptoKit
 import zlib
 
-/// A single, pinned face. See docs/FREEBAND-TAP.md for the wire contract.
+enum TrialFace: String {
+    case tap = "FreebandTap", live = "FreebandLive"
+    var id: String { self == .tap ? TapTransfer.id : "167287613" }
+    var title: String { self == .tap ? "Freeband Tap" : "Freeband Live" }
+    var expectedSize: Int { self == .tap ? 735208 : 725876 }
+    var digest: String {
+        self == .tap ? TapTransfer.digest : "e59e3385a3a60f7d39a9f3b1e17a9cedc76b54709cb5fa2e7f365670ed3cf080"
+    }
+}
+
+/// One of two pinned faces. See docs/FREEBAND-TAP.md for the wire contract.
 /// No file picker, firmware upload, automatic face deletion or credential export.
 final class TapTransfer {
     enum Step: Equatable {
@@ -30,10 +40,13 @@ final class TapTransfer {
     private var retries = 0
     static let window = 4
 
-    init?(_ file: Data) {
-        guard file.count == 735208,
-              SHA256.hash(data: file).map({String(format: "%02x", $0)}).joined() == Self.digest,
-              file[40..<49].elementsEqual(Self.id.utf8) else { return nil }
+    let selected: TrialFace
+
+    init?(_ file: Data, selected: TrialFace = .tap) {
+        self.selected = selected
+        guard file.count == selected.expectedSize,
+              SHA256.hash(data: file).map({String(format: "%02x", $0)}).joined() == selected.digest,
+              file[40..<49].elementsEqual(selected.id.utf8) else { return nil }
         self.file = file
         md5 = Data(Insecure.MD5.hash(data: file)) // Xiaomi's file identifier
     }
@@ -66,7 +79,7 @@ final class TapTransfer {
             stop("22/1 · \(control.varints[1] ?? 0)")
             return nil
         }
-        if type == 4, sub == 5, let result = face?.message(7), result.blobs[1] == Data(Self.id.utf8) {
+        if type == 4, sub == 5, let result = face?.message(7), result.blobs[1] == Data(selected.id.utf8) {
             guard let code = result.varints[2], code == 2 || code == 3 else {
                 stop("4/5 · \(result.varints[2] ?? 0)")
                 return nil
@@ -89,14 +102,14 @@ final class TapTransfer {
             guard let raw = face?.blobs[1], let items = PBFields(raw) else { stop("4/0"); return nil }
             for entry in items.fields where entry.number == 1 {
                 guard let item = PBMessage(entry.bytes), let id = item.blobs[1] else { stop("4/0"); return nil }
-                if id == Data(Self.id.utf8) {
-                    if item.blobs[2] == Data("Freeband Tap".utf8) { move(.present) }
-                    else { stop("ID · \(Self.id)") }
+                if id == Data(selected.id.utf8) {
+                    if item.blobs[2] == Data(selected.title.utf8) { move(.present) }
+                    else { stop("ID · \(selected.id)") }
                     return nil
                 }
             }
             var info = PBWriter()
-            info.string(1,Self.id)
+            info.string(1,selected.id)
             info.varint(2,UInt64(file.count))
             info.varint(3,file[4..<8].reversed().reduce(0) { ($0 << 8) | UInt64($1) })
             var payload = PBWriter()
@@ -106,7 +119,7 @@ final class TapTransfer {
         case (.preparing,4,4):
             let reply = face?.message(9)
             if let reply {
-                guard reply.blobs[1] == Data(Self.id.utf8), reply.varints[3, default:0] == 0 else {
+                guard reply.blobs[1] == Data(selected.id.utf8), reply.varints[3, default:0] == 0 else {
                     stop("4/4 · ID / compression")
                     return nil
                 }

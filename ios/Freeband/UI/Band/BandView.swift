@@ -53,6 +53,8 @@ private struct BandPage: View {
     @EnvironmentObject private var router: AppRouter
     @State private var notifying = false
     @State private var showingTap = false
+    @State private var showingLiveFace = false
+    @State private var presentedLiveTest = false
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @AppStorage(AppModel.stayConnectedKey) private var stayConnected = false
 
@@ -121,6 +123,11 @@ private struct BandPage: View {
                     }
                     .buttonStyle(.fbRow)
                     if band.hardwareModel == TapTransfer.model || band.model == "band10pro" {
+                        Button { showingLiveFace = true } label: {
+                            ListRow(title: "Freeband Live", value: String(localized: "Live test"),
+                                    systemImage: "wave.3.right")
+                        }
+                        .buttonStyle(.fbRow)
                         Button { showingTap = true } label: {
                             ListRow(title: "Freeband Tap", value: String(localized: "Watch face"),
                                     systemImage: "hand.tap")
@@ -148,6 +155,14 @@ private struct BandPage: View {
         .fbScreen()
         .refreshable { await model.syncAndWait(band) }
         .toolbar(.hidden, for: .navigationBar)
+        .onAppear {
+            if !presentedLiveTest && ProcessInfo.processInfo.arguments.contains("-show-freeband-live"),
+               band.hardwareModel == TapTransfer.model || band.model == "band10pro" {
+                presentedLiveTest = true
+                showingLiveFace = true
+            }
+        }
+        .sheet(isPresented: $showingLiveFace) { TapSheet(band: band, face: .live) }
         .sheet(isPresented: $showingTap) { TapSheet(band: band) }
         .sheet(isPresented: $notifying) { NotifySheet(band: band) }
     }

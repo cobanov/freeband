@@ -34,9 +34,19 @@ final class BandLink: NSObject, ObservableObject {
     /// `send` authenticates, sends the given protobuf commands encrypted, then lets go.
     /// `hold` is the held session; it starts only through `hold(_:)`.
     enum Purpose: Equatable {
-        case check, sync, live, send([Data]), hold, tap
+        case check, sync, live, send([Data]), hold, tap(TrialFace), liveSample(LiveSample)
         /// Asks the band how it would pair (docs/BIND.md step 1) and stops there.
         case bindProbe
+
+        var isInstall: Bool {
+            if case .tap = self { return true }
+            return false
+        }
+
+        var isSampling: Bool {
+            if case .liveSample = self { return true }
+            return false
+        }
 
         var label: String {
             switch self {
@@ -45,7 +55,8 @@ final class BandLink: NSObject, ObservableObject {
             case .live: return "live"
             case .send: return "send"
             case .hold: return "hold"
-            case .tap: return "Freeband Tap"
+            case .tap(let face): return face.title
+            case .liveSample: return "Live sample"
             case .bindProbe: return "bind probe"
             }
         }
@@ -238,6 +249,15 @@ final class BandLink: NSObject, ObservableObject {
 
     @Published private(set) var tapStatus: TapTransfer.Step?
     private(set) var tapBand: UUID?
+    private(set) var selectedFace: TrialFace?
+    enum SampleState: Equatable {
+        case connecting, sent(LiveSample), accepted(LiveSample), stopped(String)
+    }
+    @Published private(set) var sampleState: SampleState?
+    private(set) var sampleBand: UUID?
+    private var sampleReady = false
+    private var lastSample: LiveSample?
+    private var lastSentAt: TimeInterval = 0
     private var tapTransfer: TapTransfer?
 
     private var central: CBCentralManager!
@@ -359,7 +379,15 @@ final class BandLink: NSObject, ObservableObject {
         let thisRun = run
         self.target = target
         self.purpose = purpose
-        if purpose == .tap {
+        if purpose.isSampling {
+            sampleBand = target.id
+            sampleReady = false
+            lastSample = nil
+            lastSentAt = 0
+            sampleState = .connecting
+        }
+        if case .tap(let face) = purpose {
+            selectedFace = face
             tapBand = target.id
             tapStatus = .connecting
         }
@@ -419,7 +447,7 @@ final class BandLink: NSObject, ObservableObject {
     /// Ends live or sync early; what was read so far is kept. A held session stays.
     func stop() {
         guard active, purpose != .hold else { return }
-        if purpose == .tap { endTap("Stop") }
+        if purpose.isInstall { endTap("Stop") }
         note("stopped by user")
         finish()
     }
@@ -608,11 +636,21 @@ final class BandLink: NSObject, ObservableObject {
         if let id = target?.id { onIdentified?(id, keyIndex, peripheral?.name) }
         // Every session keeps the band's clock and time zone right (Mi Fitness may be gone) and
         // reads what the band is and how it is worn.
-        if purpose == .tap {
+        if purpose.isSampling {
+            stage = .reading
+            guard transport == .v2, keys != nil else { stopSample("BLE V2"); return }
+            sendCommand(MiAuth.systemGet(2), encrypted: true)
+            after(10, run) { [weak self] in
+                guard let self, self.active, !self.sampleReady else { return }
+                self.stopSample("2/2")
+            }
+            return
+        }
+        if case .tap(let face) = purpose {
             stage = .reading
             guard transport == .v2, keys != nil,
-                  let url = Bundle.main.url(forResource: "FreebandTap", withExtension: "face"),
-                  let data = try? Data(contentsOf: url), let transfer = TapTransfer(data)
+                  let url = Bundle.main.url(forResource: face.rawValue, withExtension: "face"),
+                  let data = try? Data(contentsOf: url), let transfer = TapTransfer(data, selected: face)
             else { endTap("BLE V2 / .face"); return }
             tapTransfer = transfer
             sendCommand(MiAuth.systemGet(2), encrypted: true)
@@ -675,7 +713,30 @@ final class BandLink: NSObject, ObservableObject {
     private func handle(_ command: PBMessage) {
         let type = command.varints[1] ?? 0
         let subtype = command.varints[2] ?? 0
-        if purpose == .tap, authed, type == 4 || type == 22 || (type == 2 && subtype == 2) {
+        if case .liveSample(let first) = purpose, authed, !finishing {
+            if type == 2, subtype == 2, !sampleReady {
+                guard let info = MiAuth.deviceInfo(command),
+                      info.model == TapTransfer.model, info.firmware == TapTransfer.firmware else {
+                    stopSample("M2552B1 · 3.201.026")
+                    return
+                }
+                sampleReady = true
+                sendSample(first)
+                after(120, run) { [weak self] in
+                    guard let self, self.active else { return }
+                    self.finish()
+                }
+                return
+            }
+            if type == 10, subtype == 0, let lastSample {
+                let status = command.varints[100] ?? 0
+                note("Live: 10/0 status \(status)")
+                if status == 0 { sampleState = .accepted(lastSample) }
+                else { stopSample("10/0 · \(status)") }
+                return
+            }
+        }
+        if purpose.isInstall, authed, type == 4 || type == 22 || (type == 2 && subtype == 2) {
             guard let transfer = tapTransfer, !finishing else { return }
             note("Tap ← \(type)/\(subtype)")
             if let next = transfer.accept(command) {
@@ -996,7 +1057,8 @@ final class BandLink: NSObject, ObservableObject {
     /// An authenticated session: complete unless it was a sync whose file list never came or
     /// whose files did not all arrive (skipped, corrupt, or cut off by the time limit or a stop).
     private func completion() -> Outcome {
-        if purpose == .tap {
+        if purpose.isSampling, case .stopped(let reason) = sampleState { return .partial(reason) }
+        if purpose.isInstall {
             switch tapStatus {
             case .installed, .present: return .complete
             case .stopped(let error): return .partial(error)
@@ -1017,7 +1079,8 @@ final class BandLink: NSObject, ObservableObject {
 
     private func fail(_ error: LinkError) {
         guard active else { return }
-        if purpose == .tap, tapStatus?.terminal != true { tapStatus = .stopped(error.message) }
+        if purpose.isSampling { sampleState = .stopped(error.message) }
+        if purpose.isInstall, tapStatus?.terminal != true { tapStatus = .stopped(error.message) }
         note("error: \(error.code)")
         if purpose == .hold {
             holdFailed(error)
@@ -1039,6 +1102,7 @@ final class BandLink: NSObject, ObservableObject {
     /// Hands the channel back to Mi Fitness.
     private func release() {
         tapTransfer = nil
+        sampleReady = false
         active = false
         pendingStart = nil
         writeQueue = []
@@ -1076,9 +1140,26 @@ final class BandLink: NSObject, ObservableObject {
 
     // MARK: frames
 
+    // The first sample opens a session, later taps reuse it until dismissal or timeout.
+    func sendSample(_ sample: LiveSample) {
+        guard purpose.isSampling, active, authed, sampleReady, !finishing, keys != nil,
+              ProcessInfo.processInfo.systemUptime - lastSentAt >= 0.8 else { return }
+        lastSentAt = ProcessInfo.processInfo.systemUptime
+        lastSample = sample
+        sendCommand(sample.command(at: Date()), encrypted: true)
+        sampleState = .sent(sample)
+        note("Live: sent 10/0 (\(sample.rawValue))")
+    }
+
+    func stopSample(_ reason: String? = nil) {
+        guard purpose.isSampling, active, !finishing else { return }
+        if let reason { sampleState = .stopped(reason) }
+        finish()
+    }
+
     // MARK: Freeband Tap. Keep the same connection and sequence space as auth.
     private func endTap(_ reason: String) {
-        guard active, !finishing, purpose == .tap else { return }
+        guard active, !finishing, purpose.isInstall else { return }
         if tapStatus?.terminal != true { tapStatus = .stopped(reason) }
         note("Tap stopped: " + reason)
         finish()

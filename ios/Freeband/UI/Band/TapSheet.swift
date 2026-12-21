@@ -3,16 +3,18 @@ import UIKit
 
 struct TapSheet: View {
     let band: Band
+    var face: TrialFace = .tap
+    @Environment(\.dismiss) private var dismiss
     @EnvironmentObject private var model: AppModel
     @EnvironmentObject private var link: BandLink
     @State private var requested = false
     @State private var savedIdle: Bool?
 
     private var step: TapTransfer.Step? {
-        link.tapBand == band.id ? link.tapStatus : nil
+        link.tapBand == band.id && link.selectedFace == face ? link.tapStatus : nil
     }
     private var transferring: Bool {
-        link.tapBand == band.id && link.purpose == .tap && link.phase.isBusy
+        link.tapBand == band.id && link.purpose == .tap(face) && link.phase.isBusy
     }
     private var complete: Bool { step == .installed || step == .present }
 
@@ -25,7 +27,7 @@ struct TapSheet: View {
         case .uploading(let n): return String(localized: "Sending to the band…") + " \(n)%"
         case .confirming: return String(localized: "Waiting for installation confirmation…")
         case .installed: return String(localized: "The band confirmed installation.")
-        case .present: return String(localized: "Freeband Tap is already on the band.")
+        case .present: return String(localized: "The watch face is already installed.")
         case .stopped(let reason): return String(localized: "Transfer stopped.") + " " + reason
         case nil: return requested ? String(localized: "Couldn't start. Check the connection.") : ""
         }
@@ -33,10 +35,10 @@ struct TapSheet: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            SheetHeader(title: "Freeband Tap")
+            SheetHeader(title: face.title)
             ScrollView {
                 VStack(spacing: FBSpace.m) {
-                    if let preview = UIImage(named: "TapPreview.png") {
+                    if !complete || face == .tap, let preview = UIImage(named: face == .tap ? "TapPreview.png" : "LivePreview.png") {
                         Image(uiImage: preview).resizable().scaledToFit().frame(height: 200)
                             .clipShape(RoundedRectangle(cornerRadius: 32)).accessibilityHidden(true)
                     }
@@ -45,7 +47,13 @@ struct TapSheet: View {
                         ProgressView(value: Double(n), total: 100)
                     }
                     if !message.isEmpty { Text(message).textStyle(.body) }
-                    if complete {
+                    if face == .live {
+                        if complete {
+                            sampleControls
+                        } else {
+                            Footnote(String(localized: "Install this second watch face, then select Freeband Live on your band. Keep Freeband open and close AstroBox."))
+                        }
+                    } else if complete {
                         Footnote(String(localized: "Select Freeband Tap on your band and tap +1. The separate menu app is optional and lasts until a restart."))
                     } else {
                         Footnote(String(localized: "This adds a standalone counter as a watch face. Close AstroBox and Mi Fitness. Keep Freeband open and the band nearby."))
@@ -55,12 +63,13 @@ struct TapSheet: View {
                 .padding(.vertical, FBSpace.m)
             }
         }
-        .fbPinnedPrimary(transferring ? String(localized: "Stop transfer") : String(localized: "Install Freeband Tap"),
-                         isEnabled: !complete && (transferring || (!link.phase.isBusy && !model.isDemo))) {
-            if transferring { link.stop() }
+        .fbPinnedPrimary(actionTitle,
+                         isEnabled: complete || transferring || (!link.phase.isBusy && !model.isDemo)) {
+            if complete { dismiss() }
+            else if transferring { link.stop() }
             else {
                 requested = true
-                model.start(band, .tap)
+                model.start(band, .tap(face))
             }
         }
         .interactiveDismissDisabled(transferring)
@@ -70,7 +79,52 @@ struct TapSheet: View {
                 UIApplication.shared.isIdleTimerDisabled = true
             } else { restoreTimer() }
         }
-        .onDisappear { restoreTimer() }
+        .onDisappear {
+            if sampling { link.stopSample() }
+            restoreTimer()
+        }
+    }
+
+    private var actionTitle: String {
+        if complete { return String(localized: "Close") }
+        if transferring { return String(localized: "Stop transfer") }
+        return face == .tap ? String(localized: "Install Freeband Tap") : String(localized: "Install Freeband Live")
+    }
+    private var sampling: Bool {
+        face == .live && link.sampleBand == band.id && link.purpose.isSampling && link.phase.isBusy
+    }
+    private var pending: Bool { sampling && link.sampleState == .connecting }
+
+    private var sampleControls: some View {
+        VStack(alignment: .leading, spacing: FBSpace.m) {
+            Text("Select Freeband Live on the band. Send 17 first, then 32 while the screen stays awake.")
+                .textStyle(.body)
+            Footnote(String(localized: "These samples replace the current weather on the band until the next weather sync."))
+            HStack(spacing: FBSpace.s) {
+                ForEach(LiveSample.allCases, id: \.rawValue) { value in
+                    Button {
+                        if sampling { link.sendSample(value) }
+                        else { model.start(band, .liveSample(value)) }
+                    } label: {
+                        Text(value.caption).font(.headline.monospacedDigit())
+                            .frame(maxWidth: .infinity, minHeight: 56)
+                    }
+                    .buttonStyle(.borderedProminent)
+                }
+            }
+            .disabled(model.isDemo || pending || (!sampling && link.phase.isBusy))
+            if link.sampleBand == band.id {
+                switch link.sampleState {
+                case .connecting: Text(link.phase.label)
+                case .sent(let sample):
+                    Text(String(localized: "Sent from iPhone") + " · " + sample.caption)
+                case .accepted(let sample):
+                    Text(String(localized: "Band replied") + " · " + sample.caption)
+                case .stopped(let error): Text(error)
+                case nil: EmptyView()
+                }
+            }
+        }
     }
 
     private func restoreTimer() {

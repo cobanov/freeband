@@ -7068,6 +7068,86 @@
           }
         }
       }
+    },
+    "Live test": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Canlı test"
+          }
+        }
+      }
+    },
+    "The watch face is already installed.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kadran zaten yüklü."
+          }
+        }
+      }
+    },
+    "Install this second watch face, then select Freeband Live on your band. Keep Freeband open and close AstroBox.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "İkinci kadranı yükledikten sonra bileklikte Freeband Live’ı seç. Freeband açık kalsın, AstroBox’ı kapat."
+          }
+        }
+      }
+    },
+    "Install Freeband Live": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Freeband Live’ı yükle"
+          }
+        }
+      }
+    },
+    "Select Freeband Live on the band. Send 17 first, then 32 while the screen stays awake.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bileklikte Freeband Live’ı seç. Ekran açık kalırken önce 17, sonra 32 gönder."
+          }
+        }
+      }
+    },
+    "These samples replace the current weather on the band until the next weather sync.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Örnek değerler, sonraki hava durumu eşitlemesine kadar bileklikteki güncel hava durumunun yerini alır."
+          }
+        }
+      }
+    },
+    "Sent from iPhone": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iPhone’dan gönderildi"
+          }
+        }
+      }
+    },
+    "Band replied": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bileklik yanıt verdi"
+          }
+        }
+      }
     }
   },
   "version": "1.0"
