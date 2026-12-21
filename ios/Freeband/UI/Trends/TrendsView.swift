@@ -79,7 +79,7 @@ private struct AnalysisSection: View {
         let rows = Array(all.suffix(length))
         let review = Analysis.review(all.map(\.day), ending: today, length: length, sleepNeedMinutes: need, endingIsUnfinished: true)
 
-        ReviewCard(review: review)
+        ReviewCard(review: review, today: today)
         chart(String(localized: "Strain and recovery")) { StrainRecoveryChart(rows: rows, range: range) }
         chart(String(localized: "Sleep against need"), trailing: String(localized: "Need \(FBFormat.duration(minutes: need))")) {
             SleepNeedChart(rows: rows, range: range, needMinutes: need)

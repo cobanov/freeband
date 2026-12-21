@@ -8098,6 +8098,26 @@
           }
         }
       }
+    },
+    "Daily averages for the recorded days": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kayıt olan günlerin ortalamaları"
+          }
+        }
+      }
+    },
+    "Sleep includes naps in this summary. Strain and steps use completed days.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu özette uykuya şekerlemeler de dahil. Yük ve adım ortalamalarında yalnızca tamamlanan günler kullanılır."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

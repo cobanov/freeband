@@ -10,9 +10,18 @@ import SwiftUI
 /// The period against the one before it: what stands out, then six means with their change.
 struct ReviewCard: View {
     let review: PeriodReview
+    let today: DayKey
     @Environment(\.dynamicTypeSize) private var dynamicType
 
     private var hasAnything: Bool { review.changes.contains { $0.current != nil } }
+
+    private var summary: String {
+        guard hasAnything else { return String(localized: "Nothing recorded in these days yet.") }
+        if review.changes.contains(where: { $0.delta != nil }) {
+            return String(localized: "Daily averages, against the \(review.length) days before")
+        }
+        return String(localized: "Daily averages for the recorded days")
+    }
 
     var body: some View {
         Card {
@@ -22,8 +31,7 @@ struct ReviewCard: View {
                         .textStyle(.headline)
                         .foregroundStyle(.textPrimary)
                         .accessibilityAddTraits(.isHeader)
-                    Text(hasAnything ? String(localized: "Daily averages, against the \(review.length) days before")
-                                     : String(localized: "Nothing recorded in these days yet."))
+                    Text(summary)
                         .textStyle(.subhead)
                         .foregroundStyle(.textSecondary)
                         .fixedSize(horizontal: false, vertical: true)
@@ -40,9 +48,18 @@ struct ReviewCard: View {
                     LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: FBSpace.s, alignment: .topLeading), count: dynamicType.isAccessibilitySize ? 1 : dynamicType >= .xLarge ? 2 : 3),
                               alignment: .leading, spacing: FBSpace.m) {
                         ForEach(review.changes, id: \.metric) { change in
-                            ReviewCell(change: change, length: review.length)
+                            NavigationLink(value: Route.trend(change.metric.detail, day: today.index)) {
+                                ReviewCell(change: change, length: review.length)
+                                    .contentShape(Rectangle())
+                            }
+                            .buttonStyle(.plain)
+                            .accessibilityIdentifier("freeband.review.\(change.metric.rawValue)")
                         }
                     }
+                    Text("Sleep includes naps in this summary. Strain and steps use completed days.")
+                        .textStyle(.caption)
+                        .foregroundStyle(.textSecondary)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
             }
         }
@@ -95,7 +112,11 @@ private struct ReviewCell: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 2) {
-            Text(change.metric.title).textStyle(.caption).foregroundStyle(.textSecondary)
+            HStack(alignment: .firstTextBaseline, spacing: FBSpace.xxs) {
+                Text(change.metric.title).textStyle(.caption)
+                Image(systemName: "chevron.right").font(.caption2).imageScale(.small).accessibilityHidden(true)
+            }
+            .foregroundStyle(.textSecondary)
             ZStack(alignment: .leading) {
                 // Keep the charts aligned when a duration scales to fit a narrow cell.
                 Text("0").textStyle(.figureM).hidden().accessibilityHidden(true)
@@ -129,6 +150,17 @@ private struct ReviewCell: View {
 }
 
 extension ReviewMetric {
+    fileprivate var detail: TrendMetric {
+        switch self {
+        case .sleep: .sleepHours
+        case .recovery: .recovery
+        case .strain: .strain
+        case .restingHR: .restingHeartRate
+        case .hrv: .hrv
+        case .steps: .steps
+        }
+    }
+
     var title: String {
         switch self {
         case .sleep: String(localized: "Sleep")

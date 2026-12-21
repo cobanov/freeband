@@ -30,3 +30,9 @@ Use iOS Simulator only for the interaction test. Generate the test scheme with `
 [CODE] The selected interval uses action foreground and background, including on white cards. The shared palette strengthens light-theme green and amber, dark-theme deep sleep and light-theme REM. Run `python3 -I scripts/check_chart_colors.py` for 92 solid foreground checks, including the high contrast variants. This check excludes transparency and overlays. Check generated sources with `python3 -I scripts/gen_tokens.py --check`.
 
 The day legend and section headers stack earlier at large sizes. Shared state transitions respect Reduce Motion, including the onboarding and device finder. The system setting is read from SwiftUI's environment.
+
+## Trend shortcuts and checks
+
+[CODE] Each of the six summary cells opens the related time series. The overview explains that sleep includes naps and unfinished activity days are omitted. The detailed sleep series is overnight sleep. Hide the comparison heading until at least one change is supported on both sides.
+
+[SIMULATOR] Verified with synthetic records. The Turkish UI test steps through sleep intervals, clears and reselects by touch, opens HRV from the review, changes range, compares, taps, drags and pinches. English navigation and selection were also exercised. The analytics runner passed 324 checks. The shared hub passed type checking and 16 tests. These checks provide no evidence about live sensor accuracy or battery performance.
