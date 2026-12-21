@@ -1,11 +1,13 @@
 import Foundation
 
-/// Only GET messages. See docs/FREEBAND-APP-CHECK.md. Discard the item details immediately.
+/// GETs by default. Only a separate developer launch may request Mini readiness. See docs/FREEBAND-APP-CHECK.md. Discard the item details immediately.
 struct AppSupportCheck: Equatable {
     enum Step: String {
-        case identity, faces, menu, before, list, middle, retry, after, done
+        case identity, faces, menu, before, list, middle, retry, prepare, after, done
     }
 
+    let prepareMini: Bool
+    init(prepareMini: Bool = false) { self.prepareMini = prepareMini }
     private(set) var step = Step.identity
     private(set) var matched = false
     private(set) var tapFace = false
@@ -27,12 +29,25 @@ struct AppSupportCheck: Equatable {
         case .menu: return MiAuth.systemGet(29)
         case .before, .middle, .after: return MiAuth.batteryCommand()
         case .list, .retry: return Data([8,20,16,0])
+        case .prepare:
+            guard prepareMini else { return nil }
+            var item = PBWriter()
+            item.string(1, "dev.cobanov.freebandmini")
+            item.varint(2, 1)
+            item.varint(3, 12649)
+            var app = PBWriter()
+            app.message(2, item)
+            var cmd = PBWriter()
+            cmd.varint(1, 20)
+            cmd.varint(2, 1)
+            cmd.message(22, app)
+            return cmd.data
         case .done: return nil
         }
     }
 
     mutating func sent(_ seq: UInt8) {
-        if step == .list || step == .retry {
+        if step == .list || step == .retry || step == .prepare {
             attempts += 1
             waiting.insert(seq)
         }
@@ -53,7 +68,7 @@ struct AppSupportCheck: Equatable {
         case .faces: faces = "silent"; step = .menu
         case .menu: menu = "silent"; step = .before
         case .list: apps = "silent"; step = .middle
-        case .retry: apps = "silent"; step = .after
+        case .retry, .prepare: apps = "silent"; step = .after
         case .done: break
         default: stop("timeout-" + step.rawValue)
         }
@@ -74,7 +89,15 @@ struct AppSupportCheck: Equatable {
         guard !ended, let type = c.varints[1] else { return }
         let sub = c.varints[2] ?? 0
         let status = c.varints[100] ?? 0
-        if type == 20, sub == 0, attempts > 0, apps == "pending" || apps == "silent" {
+        if prepareMini, type == 20, sub == 1, attempts == 1, apps == "pending" || apps == "silent" {
+            if status != 0 { apps = "error-\(status)" }
+            else if let code = c.message(22)?.message(3)?.varints[1] {
+                apps = code == 0 ? "ready" : "refused-\(code)"
+            } else { apps = "reply-without-status" }
+            if step == .prepare { step = .after }
+            return
+        }
+        if !prepareMini, type == 20, sub == 0, attempts > 0, apps == "pending" || apps == "silent" {
             if status != 0 {
                 apps = "error-\(status)"
             } else if let entries = Self.items(c,22,1), entries.allSatisfy({
@@ -113,7 +136,7 @@ struct AppSupportCheck: Equatable {
             guard status == 0, let level = MiAuth.batteryLevel(c), level <= 100 else { stop("control"); return }
             controls += 1
             switch step {
-            case .before: step = .list
+            case .before: step = prepareMini ? .prepare : .list
             case .middle: step = apps == "silent" ? .retry : .done
             default: step = .done
             }
@@ -123,7 +146,7 @@ struct AppSupportCheck: Equatable {
 
     var summary: String {
         let done = ended ? "yes" : "no"
-        return "done=\(done) step=\(step.rawValue) error=\(error ?? "none") match=\(matched) " +
+        return "mode=\(prepareMini ? "prepare" : "read") done=\(done) step=\(step.rawValue) error=\(error ?? "none") match=\(matched) " +
             "faces=\(faces) tapFace=\(tapFace) menu=\(menu) tapMenu=\(tapMenu) " +
             "quick=\(apps) attempts=\(attempts) acks=\(receipts) controls=\(controls)"
     }

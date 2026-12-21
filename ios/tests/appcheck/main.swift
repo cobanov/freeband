@@ -48,3 +48,24 @@ check.receipt(7); check.timeout(); send(); check.receive(power)
 precondition(check.ended && check.apps == "silent" && check.controls == 3 && check.attempts == 2 && check.receipts == 2)
 precondition(check.request == nil && check.error == nil)
 print(frames.joined(separator: " "))
+var preparation = AppSupportCheck(prepareMini: true)
+for answer in [device, faces, menu, power] { preparation.receive(answer) }
+precondition(preparation.step == .prepare)
+let request = preparation.request!
+preparation.sent(17)
+preparation.receipt(17)
+preparation.receive(empty)
+precondition(preparation.step == .prepare)
+print(request.map { String(format:"%02x",$0) }.joined())
+for status in [0,1,3,6,255] {
+    var test = preparation
+    test.receive(reply(20,1,22,3,pb { $0.varint(1,UInt64(status)) }))
+    precondition(test.apps == (status == 0 ? "ready" : "refused-\(status)"))
+    precondition(test.request == MiAuth.batteryCommand())
+    test.receive(power)
+    precondition(test.ended && test.request == nil)
+}
+preparation.timeout()
+precondition(preparation.step == .after)
+preparation.receive(power)
+precondition(preparation.ended && preparation.apps == "silent" && preparation.attempts == 1 && preparation.controls == 2)

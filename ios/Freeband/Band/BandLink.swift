@@ -383,7 +383,9 @@ final class BandLink: NSObject, ObservableObject {
         let thisRun = run
         self.target = target
         self.purpose = purpose
-        if purpose == .appCheck { appCheck = AppSupportCheck() }
+        if purpose == .appCheck {
+            appCheck = AppSupportCheck(prepareMini: ProcessInfo.processInfo.arguments.contains("-prepare-freeband-mini"))
+        }
         if purpose.isSampling {
             sampleBand = target.id
             sampleCity = nil
@@ -734,7 +736,7 @@ final class BandLink: NSObject, ObservableObject {
         let step = appCheck.step
         appCheck.sent(seq)
         sendCommand(request, encrypted: true)
-        after(8, run) { [weak self] in
+        after(step == .prepare ? 12 : 8, run) { [weak self] in
             guard let self, self.active, !self.finishing, self.purpose == .appCheck,
                   self.appCheck.step == step else { return }
             self.appCheck.timeout()

@@ -13,6 +13,8 @@ struct AppSupportView: View {
     private var title: String {
         if unavailable || check.error != nil { return String(localized: "Check incomplete") }
         if !done { return String(localized: "Checking app support…") }
+        if check.apps == "ready" { return String(localized: "Ready for an app transfer") }
+        if check.prepareMini && check.apps != "silent" { return String(localized: "Install service replied") }
         if check.apps.hasPrefix("list-") { return String(localized: "App list received") }
         if check.apps == "silent" { return String(localized: "No reply from the app service") }
         return String(localized: "App service replied without a list")
@@ -35,8 +37,13 @@ struct AppSupportView: View {
             }
             if let error = check.error { Text(verbatim: error).font(.footnote) }
             if reportError { Text("Couldn't save the check result.") }
-            Text("Read only. No apps, watch faces or settings are changed.")
-                .font(.subheadline).foregroundStyle(.secondary)
+            Group {
+                if check.prepareMini {
+                    Text("Checking whether the band accepts Freeband Mini. No app file is transferred.")
+                } else {
+                    Text("Read only. No apps, watch faces or settings are changed.")
+                }
+            }.font(.subheadline).foregroundStyle(.secondary)
             Spacer()
             Button { model.leaveAppCheck() } label: {
                 Text("Return to Freeband").font(.headline).frame(maxWidth: .infinity, minHeight: 46)

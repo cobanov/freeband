@@ -13,6 +13,7 @@ import UserNotifications
 @MainActor
 final class AppModel: ObservableObject {
     @Published private(set) var checkingApps = ProcessInfo.processInfo.arguments.contains("-check-band-apps")
+        || ProcessInfo.processInfo.arguments.contains("-prepare-freeband-mini")
     let link: BandLink
     let context: ModelContext
     let ingest: ActivityIngest

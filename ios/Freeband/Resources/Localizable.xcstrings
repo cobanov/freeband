@@ -7369,6 +7369,36 @@
         }
       }
     },
+    "Ready for an app transfer": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bileklik uygulama almaya hazır"
+          }
+        }
+      }
+    },
+    "Install service replied": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kurulum servisi yanıt verdi"
+          }
+        }
+      }
+    },
+    "Checking whether the band accepts Freeband Mini. No app file is transferred.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bilekliğin Freeband Mini’yi kabul edip etmediği kontrol ediliyor. Uygulama dosyası gönderilmiyor."
+          }
+        }
+      }
+    },
     "Sent from iPhone": {
       "localizations": {
         "tr": {

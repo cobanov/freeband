@@ -17,3 +17,11 @@
 [UNVERIFIED] If no 20/0 response arrives within eight seconds, repeat once with a battery control in between. Require a final battery reply. A transport ACK is different from a service reply. A missing envelope, explicit error, valid empty list and no response are separate outcomes. Even a well-formed reply cannot prove that installing or launching an RPK will work.
 
 This diagnostic launch must avoid the normal sync, clock update, app or face installation, menu edits, weather messages and sleep writeback. Use a dedicated developer launch flag. Save only a short status report with counts and booleans in the app cache. Keep package names, credentials, device identifiers and health data out of the report.
+
+## First measurement and a separate install preflight
+
+[MEASURED] On 2026-12-21, build 129 matched the owner's M2552B1 with 3.201.026. 4/0 returned 16 faces including Freeband Tap. 2/29 returned 27 menu items without the exact title Freeband Tap. All three 2/1 controls succeeded. Both 20/0 packets were acknowledged by the transport. Neither returned a service reply within its eight-second window. No Quick App list was obtained. This was not an empty list.
+
+[CODE] A 20/0 timeout cannot rule out a 20/1 response. The separate developer flag -prepare-freeband-mini requests an install readiness result for our real Vela development package. Neither the regular app nor -check-band-apps can send this request. See wear_thirdparty_app.proto:9-66 and AstroBox-NG-Module-Core 4bb246d components/install.rs:640-660. The payload is command type 20, subtype 1, field 22.2 with package name 1, version code 2 and file length 3 from the local manifest and RPK. Only a 20/1 reply with 22.3.1 equal to zero indicates readiness. The readiness request can open a temporary install session. No binary, mass transfer, launch or delete command is sent in this preflight. Do not retry it automatically. Bracket with 2/1 and wait twelve seconds for the service.
+
+The independent Freeband Mini counter uses the [Xiaomi Vela toolkit](https://iot.mi.com/vela/quickapp/en/tools/toolkit/start.html) 2.0.5 and the [storage API](https://iot.mi.com/vela/quickapp/en/features/data/storage.html) in the app's own scope. Package dev.cobanov.freebandmini, version 1, 12649 bytes. The RPK is a development build. No assumption of installation or persistence.
