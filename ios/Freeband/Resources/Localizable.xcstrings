@@ -7399,6 +7399,26 @@
         }
       }
     },
+    "Tap appears in the menu list": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tap menü listesinde görünüyor"
+          }
+        }
+      }
+    },
+    "No confirmed Tap entry": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tap kaydı doğrulanamadı"
+          }
+        }
+      }
+    },
     "Sent from iPhone": {
       "localizations": {
         "tr": {

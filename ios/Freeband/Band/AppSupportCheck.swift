@@ -7,7 +7,46 @@ struct AppSupportCheck: Equatable {
     }
 
     let prepareMini: Bool
-    init(prepareMini: Bool = false) { self.prepareMini = prepareMini }
+    let menuOnly: Bool
+    init(prepareMini: Bool = false, menuOnly: Bool = false) {
+        self.menuOnly = menuOnly
+        self.prepareMini = prepareMini && !menuOnly
+    }
+    private(set) var tapIdentity = "none"
+    private(set) var tapPosition = 0
+    private(set) var tapHidden: Bool?
+    private(set) var tapField4: Bool?
+    private(set) var flaggedCount = 0
+    private(set) var currentIsTap: Bool?
+    private(set) var currentIsScores: Bool?
+    private(set) var validMenu = false
+
+    private mutating func inspectMenu(_ entries: [PBMessage]) {
+        validMenu = true
+        let tag = "dev.cobanov.freeband.tap"
+        let title = TrialFace.tap.title.lowercased()
+        var best = 0
+        for (index, item) in entries.enumerated() {
+            if item.varints[4] == 1 { flaggedCount += 1 }
+            func key(_ field: Int) -> String {
+                guard let data = item.blobs[field], let s = String(data: data, encoding: .utf8) else { return "" }
+                return s.trimmingCharacters(in: .whitespacesAndNewlines.union(.controlCharacters)).lowercased()
+            }
+            let id = key(1), label = key(2)
+            let rank: Int
+            if id == tag || label == tag { rank = 3 }
+            else if label == title || id == title { rank = 2 }
+            else if ["206", "0xce", "0x00ce"].contains(id) { rank = 1 }
+            else { continue }
+            guard rank > best else { continue }
+            best = rank
+            tapMenu = rank > 1
+            tapIdentity = ["none", "candidate", "title", "package"][rank]
+            tapPosition = index + 1
+            tapHidden = item.varints[3].map { $0 != 0 }
+            tapField4 = item.varints[4].map { $0 != 0 }
+        }
+    }
     private(set) var step = Step.identity
     private(set) var matched = false
     private(set) var tapFace = false
@@ -66,7 +105,7 @@ struct AppSupportCheck: Equatable {
     mutating func timeout() {
         switch step {
         case .faces: faces = "silent"; step = .menu
-        case .menu: menu = "silent"; step = .before
+        case .menu: menu = "silent"; step = menuOnly ? .after : .before
         case .list: apps = "silent"; step = .middle
         case .retry, .prepare: apps = "silent"; step = .after
         case .done: break
@@ -122,6 +161,10 @@ struct AppSupportCheck: Equatable {
         case (.faces, 4, 0):
             if status == 0, let entries = Self.items(c,6,1) {
                 faces = "list-\(entries.count)"
+                if let current = entries.first(where: { $0.varints[3] == 1 }) {
+                    currentIsTap = current.blobs[1] == Data(TrialFace.tap.id.utf8)
+                    currentIsScores = current.blobs[1] == Data(TrialFace.scores.id.utf8)
+                }
                 tapFace = entries.contains { $0.blobs[1] == Data(TrialFace.tap.id.utf8) &&
                     $0.blobs[2] == Data(TrialFace.tap.title.utf8) }
             } else { faces = status == 0 ? "reply-without-list" : "error-\(status)" }
@@ -129,9 +172,9 @@ struct AppSupportCheck: Equatable {
         case (.menu, 2, 29):
             if status == 0, let entries = Self.items(c,4,10) {
                 menu = "list-\(entries.count)"
-                tapMenu = entries.contains { $0.blobs[2] == Data(TrialFace.tap.title.utf8) }
+                inspectMenu(entries)
             } else { menu = status == 0 ? "reply-without-list" : "error-\(status)" }
-            step = .before
+            step = menuOnly ? .after : .before
         case (.before, 2, 1), (.middle, 2, 1), (.after, 2, 1):
             guard status == 0, let level = MiAuth.batteryLevel(c), level <= 100 else { stop("control"); return }
             controls += 1
@@ -146,6 +189,13 @@ struct AppSupportCheck: Equatable {
 
     var summary: String {
         let done = ended ? "yes" : "no"
+        if menuOnly {
+            func flag(_ value: Bool?) -> String { value.map { $0 ? "1" : "0" } ?? "-" }
+            return "mode=tap done=\(done) step=\(step.rawValue) error=\(error ?? "none") match=\(matched) " +
+                "faces=\(faces) tapFace=\(tapFace) activeTap=\(flag(currentIsTap)) activeScores=\(flag(currentIsScores)) " +
+                "menu=\(menu) tap=\(tapIdentity) position=\(tapPosition) hidden=\(flag(tapHidden)) " +
+                "flag4=\(flag(tapField4)) flagged=\(flaggedCount) controls=\(controls)"
+        }
         return "mode=\(prepareMini ? "prepare" : "read") done=\(done) step=\(step.rawValue) error=\(error ?? "none") match=\(matched) " +
             "faces=\(faces) tapFace=\(tapFace) menu=\(menu) tapMenu=\(tapMenu) " +
             "quick=\(apps) attempts=\(attempts) acks=\(receipts) controls=\(controls)"

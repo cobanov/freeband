@@ -13,6 +13,11 @@ struct AppSupportView: View {
     private var title: String {
         if unavailable || check.error != nil { return String(localized: "Check incomplete") }
         if !done { return String(localized: "Checking app support…") }
+        if check.menuOnly {
+            guard check.validMenu else { return String(localized: "Check incomplete") }
+            return check.tapMenu ? String(localized: "Tap appears in the menu list")
+                                 : String(localized: "No confirmed Tap entry")
+        }
         if check.apps == "ready" { return String(localized: "Ready for an app transfer") }
         if check.prepareMini && check.apps != "silent" { return String(localized: "Install service replied") }
         if check.apps.hasPrefix("list-") { return String(localized: "App list received") }
@@ -31,7 +36,9 @@ struct AppSupportView: View {
                 VStack(spacing: 14) {
                     row(String(localized: "Watch faces"), check.faces)
                     row(String(localized: "App menu"), check.menu)
-                    row("Quick Apps", check.apps)
+                    if check.menuOnly {
+                        if check.tapMenu { LabeledContent("Freeband Tap", value: "#\(check.tapPosition)") }
+                    } else { row("Quick Apps", check.apps) }
                     LabeledContent(String(localized: "Connection checks"), value: String(check.controls))
                 }.monospacedDigit()
             }

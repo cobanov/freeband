@@ -384,7 +384,9 @@ final class BandLink: NSObject, ObservableObject {
         self.target = target
         self.purpose = purpose
         if purpose == .appCheck {
-            appCheck = AppSupportCheck(prepareMini: ProcessInfo.processInfo.arguments.contains("-prepare-freeband-mini"))
+            let options = ProcessInfo.processInfo.arguments
+            appCheck = AppSupportCheck(prepareMini: options.contains("-prepare-freeband-mini"),
+                                       menuOnly: options.contains("-check-tap-menu"))
         }
         if purpose.isSampling {
             sampleBand = target.id

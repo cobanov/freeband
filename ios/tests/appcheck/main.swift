@@ -69,3 +69,37 @@ preparation.timeout()
 precondition(preparation.step == .after)
 preparation.receive(power)
 precondition(preparation.ended && preparation.apps == "silent" && preparation.attempts == 1 && preparation.controls == 2)
+
+// A candidate ID is weaker than an exact name. The presence flag is not a boot guarantee.
+func tapMenuItem(_ id: String, _ name: String, hidden: Bool = false, flag: Bool = false) -> PBWriter {
+    pb { $0.string(1,id); $0.string(2,name); $0.bool(3,hidden); $0.bool(4,flag) }
+}
+let syntheticMenu = reply(2,29,4,10,pb {
+    $0.message(1,tapMenuItem("206","Unrelated",flag:true))
+    $0.message(1,tapMenuItem("different","Freeband Tap",flag:false))
+    $0.message(1,tapMenuItem("dev.cobanov.freeband.tap","Translated",hidden:true,flag:false))
+})
+let activeFace = reply(4,0,6,1,pb {
+    $0.message(1,pb { $0.string(1,"167287612"); $0.string(2,"Freeband Tap"); $0.varint(3,0) })
+    $0.message(1,pb { $0.string(1,"167287614"); $0.string(2,"Freeband Scores"); $0.varint(3,1) })
+})
+var tapOnly = AppSupportCheck(prepareMini: true, menuOnly: true)
+var tapFrames = [String]()
+for answer in [device,activeFace,syntheticMenu,power] {
+    tapFrames.append(tapOnly.request!.map { String(format:"%02x",$0) }.joined())
+    tapOnly.receive(answer)
+}
+print(tapFrames.joined(separator: " "))
+precondition(tapOnly.ended && tapOnly.attempts == 0 && tapOnly.tapPosition == 3 && tapOnly.controls == 1)
+precondition(tapOnly.currentIsScores == true && tapOnly.currentIsTap == false && tapOnly.tapFace)
+precondition(tapOnly.tapMenu && tapOnly.tapIdentity == "package" && tapOnly.tapHidden == true)
+precondition(tapOnly.flaggedCount == 1 && tapOnly.tapField4 == false && !tapOnly.summary.contains("Translated"))
+var justID = AppSupportCheck(menuOnly: true)
+justID.receive(device); justID.receive(faces)
+justID.receive(reply(2,29,4,10,pb { $0.message(1,tapMenuItem("0xce","Different")) }))
+precondition(justID.tapIdentity == "candidate" && !justID.tapMenu)
+var quiet = AppSupportCheck(menuOnly: true)
+quiet.receive(device); quiet.timeout(); quiet.timeout()
+precondition(quiet.request == MiAuth.batteryCommand() && !quiet.validMenu)
+quiet.receive(power)
+precondition(quiet.ended && quiet.attempts == 0)
