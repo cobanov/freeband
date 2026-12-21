@@ -8,6 +8,7 @@ struct TapSheet: View {
     @EnvironmentObject private var model: AppModel
     @EnvironmentObject private var link: BandLink
     @State private var requested = false
+    @State private var installedLive = ProcessInfo.processInfo.arguments.contains("-live-installed")
     @State private var savedIdle: Bool?
 
     private var step: TapTransfer.Step? {
@@ -16,7 +17,9 @@ struct TapSheet: View {
     private var transferring: Bool {
         link.tapBand == band.id && link.purpose == .tap(face) && link.phase.isBusy
     }
-    private var complete: Bool { step == .installed || step == .present }
+    private var complete: Bool {
+        step == .installed || step == .present || (face == .live && installedLive && !transferring)
+    }
 
     private var message: String {
         switch step {
@@ -51,6 +54,9 @@ struct TapSheet: View {
                         if complete {
                             sampleControls
                         } else {
+                            if !transferring {
+                                Button("Already installed? Start the test") { installedLive = true }
+                            }
                             Footnote(String(localized: "Install this second watch face, then select Freeband Live on your band. Keep Freeband open and close AstroBox."))
                         }
                     } else if complete {
@@ -93,12 +99,13 @@ struct TapSheet: View {
     private var sampling: Bool {
         face == .live && link.sampleBand == band.id && link.purpose.isSampling && link.phase.isBusy
     }
-    private var pending: Bool { sampling && link.sampleState == .connecting }
+    private var pending: Bool { sampling && (link.sampleState == .connecting || link.sampleState == .checkingCity) }
 
     private var sampleControls: some View {
         VStack(alignment: .leading, spacing: FBSpace.m) {
             Text("Select Freeband Live on the band. Send 17 first, then 32 while the screen stays awake.")
                 .textStyle(.body)
+            Footnote(String(localized: "The first saved weather city will be used."))
             Footnote(String(localized: "These samples replace the current weather on the band until the next weather sync."))
             HStack(spacing: FBSpace.s) {
                 ForEach(LiveSample.allCases, id: \.rawValue) { value in
@@ -116,6 +123,9 @@ struct TapSheet: View {
             if link.sampleBand == band.id {
                 switch link.sampleState {
                 case .connecting: Text(link.phase.label)
+                case .checkingCity: Text("Checking weather cities…")
+                case .delivered(let sample):
+                    Text(String(localized: "Band received the packet") + " · " + sample.caption)
                 case .sent(let sample):
                     Text(String(localized: "Sent from iPhone") + " · " + sample.caption)
                 case .accepted(let sample):

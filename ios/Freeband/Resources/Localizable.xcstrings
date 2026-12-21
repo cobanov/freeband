@@ -7129,6 +7129,76 @@
         }
       }
     },
+    "No reply": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yanıt yok"
+          }
+        }
+      }
+    },
+    "Missing city list": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Şehir listesi alınamadı"
+          }
+        }
+      }
+    },
+    "No saved weather city": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kayıtlı hava durumu şehri yok"
+          }
+        }
+      }
+    },
+    "Checking weather cities…": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hava durumu şehirleri kontrol ediliyor…"
+          }
+        }
+      }
+    },
+    "Band received the packet": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Paket bilekliğe ulaştı"
+          }
+        }
+      }
+    },
+    "The first saved weather city will be used.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bileklikte kayıtlı ilk hava durumu şehri kullanılacak."
+          }
+        }
+      }
+    },
+    "Already installed? Start the test": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kadran zaten yüklüyse teste geç"
+          }
+        }
+      }
+    },
     "Sent from iPhone": {
       "localizations": {
         "tr": {

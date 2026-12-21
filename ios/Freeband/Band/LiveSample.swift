@@ -7,7 +7,7 @@ enum LiveSample: Int, CaseIterable {
     var humidity: Int { self == .first ? 43 : 68 }
     var caption: String { "\(rawValue) °C  ·  \(humidity)%" }
 
-    func command(at date: Date, zone: TimeZone = .current) -> Data {
+    func command(at date: Date, zone: TimeZone = .current, city: LiveCity) -> Data {
         func quantity(_ unit: String, _ reading: Int) -> PBWriter {
             var item = PBWriter()
             item.string(1, unit)
@@ -20,8 +20,8 @@ enum LiveSample: Int, CaseIterable {
         var meta = PBWriter()
         meta.string(1, format.string(from: date))
         meta.string(2, "")
-        meta.string(3, "Freeband Test")
-        meta.string(4, "accu:926193")
+        meta.string(3, city.name)
+        meta.string(4, city.key)
         meta.bool(5, true)
         var current = PBWriter()
         current.message(1, meta)
@@ -39,5 +39,36 @@ enum LiveSample: Int, CaseIterable {
         command.varint(2, 0)
         command.message(12, weather)
         return command.data
+    }
+}
+
+/// Only the current connection holds the first weather entry. Do not log its contents.
+struct LiveCity: Equatable {
+    let key: String
+    let name: String
+
+    enum Lookup: Equatable {
+        case found(LiveCity), empty, invalid, error(UInt64)
+    }
+
+    static var query: Data {
+        var request = PBWriter()
+        request.varint(1, 10)
+        request.varint(2, 5)
+        return request.data
+    }
+
+    static func lookup(_ command: PBMessage) -> Lookup {
+        guard command.varints[1] == 10, command.varints[2] == 5 else { return .invalid }
+        if let status = command.varints[100], status != 0 { return .error(status) }
+        guard let body = command.message(12)?.blobs[4], let list = PBFields(body) else { return .invalid }
+        if body.isEmpty { return .empty }
+        guard let data = list.bytes(1), let entry = PBMessage(data),
+              let key = entry.blobs[1].flatMap({ String(data: $0, encoding: .utf8) }),
+              let name = entry.blobs[2].flatMap({ String(data: $0, encoding: .utf8) }),
+              !key.isEmpty, !name.isEmpty, key.utf8.count <= 128, name.utf8.count <= 128 else {
+            return .invalid
+        }
+        return .found(LiveCity(key: key, name: name))
     }
 }

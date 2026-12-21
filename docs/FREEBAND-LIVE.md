@@ -11,3 +11,11 @@
 [CODE] The data manager lists weatherCurrentTemperature and weatherCurrentHumidity in m0tral/MiWatchLuaWatchfaces, MiBand8Pro/dataman_dataSrc_list.txt:87-90. See also https://docs.b4qaq.cn/docs/vela/LUA/capabilities/dataman/ for the subscription API and fixed-point encoding. This is evidence for a candidate data source, not proof that it updates on 10 Pro.
 
 [UNVERIFIED] This is a foreground, user-initiated experiment. Label the current conditions as Freeband Test. The two sample tuples are 17 °C / 43% and 32 °C / 68%. They overwrite current weather until a real sync. Never send automatically, change cities, or claim the face displayed a value from an ACK. Verify both values on the wrist without changing or reinstalling the face. If only the system Weather app changes, distinguish that from a Lua update after wake or a live callback. No screenshots, location, health records, or keys are required.
+
+## Device check and location selection
+
+[MEASURED] On Freeband 0.5.3 (123) the owner installed and opened Freeband Live. The clock showed the time. Neither test value appeared. After pressing 32 again the phone showed "Sent from iPhone" and the band's own Weather application did not show 32 °C. No 10/0 reply was visible. This leaves the weather write unverified and cannot yet establish whether the Lua weather callbacks work.
+
+[CODE] Gadgetbridge's XiaomiWeatherService.java:69-78,178-198,289-298,420-495,584-605 and wear_weather.proto:6-20,45-48,86-94 describe 10/5 (get), 10/7 (add) and 10/0 (current). The reference prepares a location before sending current conditions. The response to 10/5 has field 12 → 4 → repeated 1, each with UTF-8 key 1 and name 2. Read the first entry preserving order. Reuse the key and name in memory for this session only. Do not log the location, request GPS, reorder or delete entries. The absence of a location list on an error, timeout or malformed reply does not establish that the list is empty.
+
+[UNVERIFIED] Check the list before 10/0 and report the preparation stage separately from the send and reply. Verify in the system Weather app and on the face. A 10/0 response may never be sent by some bands. Even a positive response cannot prove the screen changed.

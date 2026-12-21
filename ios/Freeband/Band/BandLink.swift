@@ -251,11 +251,12 @@ final class BandLink: NSObject, ObservableObject {
     private(set) var tapBand: UUID?
     private(set) var selectedFace: TrialFace?
     enum SampleState: Equatable {
-        case connecting, sent(LiveSample), accepted(LiveSample), stopped(String)
+        case connecting, checkingCity, sent(LiveSample), delivered(LiveSample), accepted(LiveSample), stopped(String)
     }
     @Published private(set) var sampleState: SampleState?
     private(set) var sampleBand: UUID?
-    private var sampleReady = false
+    private var sampleCity: LiveCity?
+    private var sampleSeq: UInt8?
     private var lastSample: LiveSample?
     private var lastSentAt: TimeInterval = 0
     private var tapTransfer: TapTransfer?
@@ -381,7 +382,8 @@ final class BandLink: NSObject, ObservableObject {
         self.purpose = purpose
         if purpose.isSampling {
             sampleBand = target.id
-            sampleReady = false
+            sampleCity = nil
+            sampleSeq = nil
             lastSample = nil
             lastSentAt = 0
             sampleState = .connecting
@@ -641,7 +643,7 @@ final class BandLink: NSObject, ObservableObject {
             guard transport == .v2, keys != nil else { stopSample("BLE V2"); return }
             sendCommand(MiAuth.systemGet(2), encrypted: true)
             after(10, run) { [weak self] in
-                guard let self, self.active, !self.sampleReady else { return }
+                guard let self, self.active, self.sampleState == .connecting else { return }
                 self.stopSample("2/2")
             }
             return
@@ -714,17 +716,35 @@ final class BandLink: NSObject, ObservableObject {
         let type = command.varints[1] ?? 0
         let subtype = command.varints[2] ?? 0
         if case .liveSample(let first) = purpose, authed, !finishing {
-            if type == 2, subtype == 2, !sampleReady {
+            if type == 2, subtype == 2, sampleState == .connecting {
                 guard let info = MiAuth.deviceInfo(command),
                       info.model == TapTransfer.model, info.firmware == TapTransfer.firmware else {
                     stopSample("M2552B1 · 3.201.026")
                     return
                 }
-                sampleReady = true
-                sendSample(first)
+                sampleState = .checkingCity
+                sendCommand(LiveCity.query, encrypted: true)
+                after(7, run) { [weak self] in
+                    guard let self, self.active, self.sampleState == .checkingCity else { return }
+                    self.stopSample("10/5 · " + String(localized: "No reply"))
+                }
                 after(120, run) { [weak self] in
                     guard let self, self.active else { return }
                     self.finish()
+                }
+                return
+            }
+            if type == 10, subtype == 5, sampleState == .checkingCity {
+                switch LiveCity.lookup(command) {
+                case .found(let city):
+                    sampleCity = city
+                    sendSample(first)
+                case .empty:
+                    stopSample(String(localized: "No saved weather city"))
+                case .invalid:
+                    stopSample("10/5 · " + String(localized: "Missing city list"))
+                case .error(let status):
+                    stopSample("10/5 · \(status)")
                 }
                 return
             }
@@ -736,6 +756,7 @@ final class BandLink: NSObject, ObservableObject {
                 return
             }
         }
+        if type == 10 { return }
         if purpose.isInstall, authed, type == 4 || type == 22 || (type == 2 && subtype == 2) {
             guard let transfer = tapTransfer, !finishing else { return }
             note("Tap ← \(type)/\(subtype)")
@@ -1102,7 +1123,7 @@ final class BandLink: NSObject, ObservableObject {
     /// Hands the channel back to Mi Fitness.
     private func release() {
         tapTransfer = nil
-        sampleReady = false
+        sampleCity = nil
         active = false
         pendingStart = nil
         writeQueue = []
@@ -1142,11 +1163,12 @@ final class BandLink: NSObject, ObservableObject {
 
     // The first sample opens a session, later taps reuse it until dismissal or timeout.
     func sendSample(_ sample: LiveSample) {
-        guard purpose.isSampling, active, authed, sampleReady, !finishing, keys != nil,
+        guard purpose.isSampling, active, authed, let sampleCity, !finishing, keys != nil,
               ProcessInfo.processInfo.systemUptime - lastSentAt >= 0.8 else { return }
         lastSentAt = ProcessInfo.processInfo.systemUptime
         lastSample = sample
-        sendCommand(sample.command(at: Date()), encrypted: true)
+        sampleSeq = seq
+        sendCommand(sample.command(at: Date(), city: sampleCity), encrypted: true)
         sampleState = .sent(sample)
         note("Live: sent 10/0 (\(sample.rawValue))")
     }
@@ -1261,6 +1283,9 @@ final class BandLink: NSObject, ObservableObject {
                 send(MiFrame.encode(kind: MiFrame.kindAck, seq: packet.seq, payload: Data()))
                 decode(packet)
             case MiFrame.kindAck:
+                if purpose.isSampling, !finishing, packet.seq == sampleSeq, case .sent(let sample) = sampleState {
+                    sampleState = .delivered(sample)
+                }
                 if let transfer = tapTransfer, !finishing {
                     transfer.acknowledge(packet.seq)
                     serviceTap()
@@ -1303,6 +1328,14 @@ final class BandLink: NSObject, ObservableObject {
     /// One protobuf Command from the band, over either channel.
     private func handleCommandBytes(_ body: Data) {
         guard let command = PBMessage(body) else { return }
+        // Weather replies can contain locations. Keep them out of diagnostic hex dumps.
+        if command.varints[1] == 10 {
+            if purpose.isSampling, active, authed, !finishing {
+                note("Live ← 10/\(command.varints[2] ?? 0)")
+                handle(command)
+            }
+            return
+        }
         lastCommandBody = body
         if purpose == .bindProbe, command.varints[1] == 1 { return bindProbeReply(body) }
         if purpose == .hold, authed {
