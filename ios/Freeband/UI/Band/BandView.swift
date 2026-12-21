@@ -157,7 +157,7 @@ private struct BandPage: View {
             }
             .padding(.horizontal, FBSpace.gutter)
             .padding(.bottom, FBSpace.xl)
-            .animation(FBMotion.standard, value: router.isFinding)
+            .fbStateAnimation(router.isFinding)
         }
         .fbScreen()
         .refreshable { await model.syncAndWait(band) }

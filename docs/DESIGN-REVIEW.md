@@ -24,3 +24,9 @@
 [CODE] PlotPeriod groups equal local calendar dates for both periods. The 90-day view compares each partial week with the same offset days in the prior window. Headline values weight individual days equally. Missing samples stay empty on selection. HRV uses Analysis.range and Baseline.Floor.hrv on up to 14 valid nights from the prior 60 calendar days. No shading below three earlier values. Each weekly point uses its own week start as the cutoff. The range describes personal history without medical interpretation. HRV insights now open the HRV detail.
 
 Use iOS Simulator only for the interaction test. Generate the test scheme with `xcodegen generate --spec experience.yml` inside ios, then run the Experience scheme on a disposable simulator. Its synthetic demo replaces simulator data. Normal project generation omits this scheme.
+
+## Readability
+
+[CODE] The selected interval uses action foreground and background, including on white cards. The shared palette strengthens light-theme green and amber, dark-theme deep sleep and light-theme REM. Run `python3 -I scripts/check_chart_colors.py` for 92 solid foreground checks, including the high contrast variants. This check excludes transparency and overlays. Check generated sources with `python3 -I scripts/gen_tokens.py --check`.
+
+The day legend and section headers stack earlier at large sizes. Shared state transitions respect Reduce Motion, including the onboarding and device finder. The system setting is read from SwiftUI's environment.
