@@ -6928,6 +6928,146 @@
           }
         }
       }
+    },
+    "Watch face": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kadran"
+          }
+        }
+      }
+    },
+    "Checking the model and firmware…": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Model ve sürüm kontrol ediliyor…"
+          }
+        }
+      }
+    },
+    "Checking installed faces…": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yüklü kadranlar kontrol ediliyor…"
+          }
+        }
+      }
+    },
+    "Waiting for the band…": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bilekliğin yanıtı bekleniyor…"
+          }
+        }
+      }
+    },
+    "Sending to the band…": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bilekliğe gönderiliyor…"
+          }
+        }
+      }
+    },
+    "Waiting for installation confirmation…": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bileklikten kurulum onayı bekleniyor…"
+          }
+        }
+      }
+    },
+    "The band confirmed installation.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bileklik kurulumu onayladı."
+          }
+        }
+      }
+    },
+    "Freeband Tap is already on the band.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Freeband Tap bileklikte zaten yüklü."
+          }
+        }
+      }
+    },
+    "Transfer stopped.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aktarım durdu."
+          }
+        }
+      }
+    },
+    "Couldn't start. Check the connection.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Başlatılamadı. Bağlantıyı kontrol et."
+          }
+        }
+      }
+    },
+    "Select Freeband Tap on your band and tap +1. The separate menu app is optional and lasts until a restart.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bileklikten Freeband Tap kadranını seç ve +1’e dokun. İstersen menüye de ekleyebilirsin. Menü uygulaması bileklik yeniden başlayana kadar çalışır."
+          }
+        }
+      }
+    },
+    "This adds a standalone counter as a watch face. Close AstroBox and Mi Fitness. Keep Freeband open and the band nearby.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Telefonsuz çalışan bir sayaç kadranı yükler. AstroBox ve Mi Fitness’ı kapat. Freeband açık, bileklik yakında olsun."
+          }
+        }
+      }
+    },
+    "Stop transfer": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aktarımı durdur"
+          }
+        }
+      }
+    },
+    "Install Freeband Tap": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Freeband Tap’i yükle"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

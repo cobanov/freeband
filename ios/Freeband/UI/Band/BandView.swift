@@ -52,6 +52,7 @@ private struct BandPage: View {
     @EnvironmentObject private var link: BandLink
     @EnvironmentObject private var router: AppRouter
     @State private var notifying = false
+    @State private var showingTap = false
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @AppStorage(AppModel.stayConnectedKey) private var stayConnected = false
 
@@ -119,6 +120,13 @@ private struct BandPage: View {
                                 value: stayConnected ? String(localized: "Stays connected") : nil, systemImage: "link")
                     }
                     .buttonStyle(.fbRow)
+                    if band.hardwareModel == TapTransfer.model || band.model == "band10pro" {
+                        Button { showingTap = true } label: {
+                            ListRow(title: "Freeband Tap", value: String(localized: "Watch face"),
+                                    systemImage: "hand.tap")
+                        }
+                        .buttonStyle(.fbRow)
+                    }
                     NavigationLink(value: Route.aboutBand(band.id)) {
                         ListRow(title: String(localized: "About this band"), value: band.firmware,
                                 systemImage: "info.circle", showsDivider: false)
@@ -140,6 +148,7 @@ private struct BandPage: View {
         .fbScreen()
         .refreshable { await model.syncAndWait(band) }
         .toolbar(.hidden, for: .navigationBar)
+        .sheet(isPresented: $showingTap) { TapSheet(band: band) }
         .sheet(isPresented: $notifying) { NotifySheet(band: band) }
     }
 

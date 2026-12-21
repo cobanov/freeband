@@ -34,7 +34,7 @@ final class BandLink: NSObject, ObservableObject {
     /// `send` authenticates, sends the given protobuf commands encrypted, then lets go.
     /// `hold` is the held session; it starts only through `hold(_:)`.
     enum Purpose: Equatable {
-        case check, sync, live, send([Data]), hold
+        case check, sync, live, send([Data]), hold, tap
         /// Asks the band how it would pair (docs/BIND.md step 1) and stops there.
         case bindProbe
 
@@ -45,6 +45,7 @@ final class BandLink: NSObject, ObservableObject {
             case .live: return "live"
             case .send: return "send"
             case .hold: return "hold"
+            case .tap: return "Freeband Tap"
             case .bindProbe: return "bind probe"
             }
         }
@@ -235,6 +236,10 @@ final class BandLink: NSObject, ObservableObject {
     /// Activity files fetched / requested in this sync.
     @Published private(set) var fileProgress: (done: Int, total: Int)?
 
+    @Published private(set) var tapStatus: TapTransfer.Step?
+    private(set) var tapBand: UUID?
+    private var tapTransfer: TapTransfer?
+
     private var central: CBCentralManager!
     private var target: BandTarget?
     private(set) var purpose = Purpose.sync
@@ -354,6 +359,10 @@ final class BandLink: NSObject, ObservableObject {
         let thisRun = run
         self.target = target
         self.purpose = purpose
+        if purpose == .tap {
+            tapBand = target.id
+            tapStatus = .connecting
+        }
         bandID = target.id
         if purpose != .hold {
             // A held session leaves what the screens show as it was.
@@ -410,6 +419,7 @@ final class BandLink: NSObject, ObservableObject {
     /// Ends live or sync early; what was read so far is kept. A held session stays.
     func stop() {
         guard active, purpose != .hold else { return }
+        if purpose == .tap { endTap("Stop") }
         note("stopped by user")
         finish()
     }
@@ -598,6 +608,18 @@ final class BandLink: NSObject, ObservableObject {
         if let id = target?.id { onIdentified?(id, keyIndex, peripheral?.name) }
         // Every session keeps the band's clock and time zone right (Mi Fitness may be gone) and
         // reads what the band is and how it is worn.
+        if purpose == .tap {
+            stage = .reading
+            guard transport == .v2, keys != nil,
+                  let url = Bundle.main.url(forResource: "FreebandTap", withExtension: "face"),
+                  let data = try? Data(contentsOf: url), let transfer = TapTransfer(data)
+            else { endTap("BLE V2 / .face"); return }
+            tapTransfer = transfer
+            sendCommand(MiAuth.systemGet(2), encrypted: true)
+            serviceTap()
+            watchTap()
+            return
+        }
         sendCommand(MiAuth.clockCommand(is24Hour: MiAuth.phoneUses24Hour), encrypted: true)
         sendCommand(MiAuth.systemGet(2), encrypted: true)
         sendCommand(MiAuth.systemGet(78), encrypted: true)
@@ -653,6 +675,15 @@ final class BandLink: NSObject, ObservableObject {
     private func handle(_ command: PBMessage) {
         let type = command.varints[1] ?? 0
         let subtype = command.varints[2] ?? 0
+        if purpose == .tap, authed, type == 4 || type == 22 || (type == 2 && subtype == 2) {
+            guard let transfer = tapTransfer, !finishing else { return }
+            note("Tap ← \(type)/\(subtype)")
+            if let next = transfer.accept(command) {
+                sendCommand(next, encrypted: true)
+            }
+            serviceTap()
+            return
+        }
         switch (type, subtype) {
         case (MiAuth.commandTypeAuth, MiAuth.subtypeNonce):
             guard let verify = command.message(3)?.message(31),
@@ -965,6 +996,13 @@ final class BandLink: NSObject, ObservableObject {
     /// An authenticated session: complete unless it was a sync whose file list never came or
     /// whose files did not all arrive (skipped, corrupt, or cut off by the time limit or a stop).
     private func completion() -> Outcome {
+        if purpose == .tap {
+            switch tapStatus {
+            case .installed, .present: return .complete
+            case .stopped(let error): return .partial(error)
+            default: return .partial("Freeband Tap")
+            }
+        }
         guard purpose == .sync else { return .complete }
         if fileListMissing || fileStage == .idle || fileStage == .listingToday || fileStage == .listingPast {
             return .partial(String(localized: "Couldn't get the file list. Records come with the next sync.", comment: "Partial sync"))
@@ -979,6 +1017,7 @@ final class BandLink: NSObject, ObservableObject {
 
     private func fail(_ error: LinkError) {
         guard active else { return }
+        if purpose == .tap, tapStatus?.terminal != true { tapStatus = .stopped(error.message) }
         note("error: \(error.code)")
         if purpose == .hold {
             holdFailed(error)
@@ -999,6 +1038,7 @@ final class BandLink: NSObject, ObservableObject {
 
     /// Hands the channel back to Mi Fitness.
     private func release() {
+        tapTransfer = nil
         active = false
         pendingStart = nil
         writeQueue = []
@@ -1035,6 +1075,64 @@ final class BandLink: NSObject, ObservableObject {
     }
 
     // MARK: frames
+
+    // MARK: Freeband Tap. Keep the same connection and sequence space as auth.
+    private func endTap(_ reason: String) {
+        guard active, !finishing, purpose == .tap else { return }
+        if tapStatus?.terminal != true { tapStatus = .stopped(reason) }
+        note("Tap stopped: " + reason)
+        finish()
+    }
+
+    private func serviceTap() {
+        guard active, !finishing, let transfer = tapTransfer else { return }
+        if tapStatus != transfer.step {
+            tapStatus = transfer.step
+            switch transfer.step {
+            case .uploading(let percent):
+                if percent == 0 { note("Tap: \(transfer.total) parts of \(transfer.slice) bytes") }
+            default: note("Tap: \(transfer.step)")
+            }
+        }
+        if transfer.step.terminal { finish(); return }
+        while let payload = transfer.next(seq: seq) {
+            let frame = MiFrame.encode(kind: MiFrame.kindData, seq: seq, payload: payload)
+            sentFrames[seq] = frame
+            seq &+= 1
+            send(frame)
+        }
+    }
+
+    private func resendTap(_ serials: [UInt8]) {
+        for id in serials {
+            guard let frame = sentFrames[id] else { endTap("Missing frame"); return }
+            send(frame)
+        }
+        serviceTap()
+    }
+
+    private func watchTap() {
+        guard active, !finishing, let transfer = tapTransfer else { return }
+        let revision = transfer.revision
+        let wait: TimeInterval
+        switch transfer.step {
+        case .uploading: wait = 6
+        case .confirming: wait = 35
+        default: wait = 15
+        }
+        after(wait, run) { [weak self] in
+            guard let self, self.active, !self.finishing, let current = self.tapTransfer else { return }
+            if current.revision == revision {
+                guard case .uploading = current.step else {
+                    self.endTap("Timeout · \(current.step)")
+                    return
+                }
+                self.note("Tap: retry after part \(current.confirmed)")
+                self.resendTap(current.retry())
+            }
+            self.watchTap()
+        }
+    }
 
     private func sendCommand(_ protobuf: Data, encrypted: Bool) {
         if transport == .v1 {
@@ -1081,7 +1179,16 @@ final class BandLink: NSObject, ObservableObject {
             case MiFrame.kindData:
                 send(MiFrame.encode(kind: MiFrame.kindAck, seq: packet.seq, payload: Data()))
                 decode(packet)
+            case MiFrame.kindAck:
+                if let transfer = tapTransfer, !finishing {
+                    transfer.acknowledge(packet.seq)
+                    serviceTap()
+                }
             case MiFrame.kindNack:
+                if let transfer = tapTransfer, transfer.total > 0 {
+                    if !finishing { resendTap(transfer.retry(from: packet.seq)) }
+                    continue
+                }
                 // The NACK carries the seq the device expects next: resend what was sent from there
                 // on, as Gadgetbridge's SPP path does (XiaomiSppProtocolV2.onNack; its BLE path only logs).
                 let resend = MiFrame.resendSeqs(next: seq, nack: packet.seq)
