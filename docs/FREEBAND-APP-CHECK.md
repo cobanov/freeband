@@ -41,3 +41,14 @@ Run from ios/tests/appcheck with `swiftc ../../Freeband/Band/MiProtocol.swift ..
 [MEASURED] Build 132. With Scores active the menu contained 27 items with no Tap match. Choosing the Tap face alone still gave 27. The installed Tap face let the owner add the native menu item again without a file transfer. The package appeared at 28/28 and then 1/28 after the owner moved its icon in the band editor. It was visible with flag 4 false each time. Only one of the original 27 entries had this flag. The owner reported the app opening after a restart with the Tap face active. A later read showed the same position. There was no continuous connection observation between those reads.
 
 [UNVERIFIED] Repeat with the Scores face active. The developer-only -observe-tap-restart launch performs the same four reads and waits up to three minutes for a disconnect. No reboot command is issued. Record link loss separately and then take a new -check-tap-menu measurement. A disconnect alone cannot prove a reboot. Confirm with the owner as well as a fresh connection. The post-restart test passes only if an existing menu entry opens while the other face is active, without re-adding the app.
+
+## Controlled restart results · 2026-12-21
+
+[MEASURED] Freeband 0.5.3 (133) on the paired iPhone. In both trials the owner used System → Restart, the phone observed disconnection and the owner saw the shortcut disappear. Each subsequent read established a new connection, verified M2552B1 / 3.201.026, read the face list and menu and validated a battery reply. All reads had 16 installed faces including Tap. The menu item before each restart matched the app package name at position 1 of 28, visible, field 4 false.
+
+| Active face | Before | Disconnect | First read after reboot | Second read |
+| --- | --- | --- | --- | --- |
+| Scores | 16:11:47 | 16:12:11 | 16:12:24, 27 items without Tap | 16:12:47, same |
+| Tap | 16:15:31 | 16:15:54 | 16:16:09, 27 items without Tap | 16:16:51, same |
+
+[MEASURED] Between the trials, merely selecting the retained Tap face still gave 27 items at 16:13:42. Its manual add action restored the native entry at position 28 at 16:13:54 without sending a file. Switching faces after adding it did not remove it. The earlier unmonitored positive report did not reproduce. Menu ordering and retaining the installer as the active face are insufficient for automatic persistence. No menu writes or firmware changes were made by Freeband. Normal Freeband was relaunched.
