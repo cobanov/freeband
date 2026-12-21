@@ -95,7 +95,7 @@ struct RootView: View {
             }
         }
         .onChange(of: link.bluetooth) { _, state in
-            if state == .poweredOn { autoSync() }
+            if state == .poweredOn, scenePhase == .active { autoSync() }
         }
         .onChange(of: selectedBand) { model.updateHold() }
         .onChange(of: bands.count) { model.updateHold() }
@@ -109,10 +109,11 @@ struct RootView: View {
         .onChange(of: onboarded) { _, done in
             if !done { showsOnboarding = false }
         }
-        .task(id: bands.count) {
+        .task(id: scenePhase == .active && !model.checkingApps && !session.isDemo ? bands.map(\.id) : []) {
+            guard scenePhase == .active, !model.checkingApps, !session.isDemo, !bands.isEmpty else { return }
             while !Task.isCancelled {
                 link.refreshNearby(bands.map { ($0.id, $0.macSuffix) })
-                try? await Task.sleep(for: .seconds(10))
+                try? await Task.sleep(for: .seconds(15), tolerance: .seconds(2))
             }
         }
         .onAppear(perform: applyDebugScreen)

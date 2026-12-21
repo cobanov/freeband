@@ -226,7 +226,9 @@ struct NotifySheet: View {
     @Environment(\.dismiss) private var dismiss
     @State private var title = "Freeband"
     @State private var message = String(localized: "Hello wrist, it's your phone.")
+    @State private var attempted = false
     @State private var sent = false
+    @State private var sendToken: Int?
 
     private var busy: Bool { link.phase.isBusy }
 
@@ -247,12 +249,14 @@ struct NotifySheet: View {
                     .foregroundStyle(.textPrimary)
                     .fbCardBackground()
 
-                    if sent, link.bandID == band.id, link.phase != .idle {
+                    if attempted && !sent {
+                        Footnote(String(localized: "Could not start. Check the band connection and try again."))
+                    } else if sent, link.bandID == band.id, link.phase.isBusy ? link.sessionToken == sendToken : link.lastCompletedToken == sendToken {
                         Text(status)
                             .textStyle(.subhead)
                             .foregroundStyle(isFailure ? Color.textPrimary : Color.textSecondary)
                     }
-                    Footnote(String(localized: "Close Mi Fitness first. Freeband connects to the band for a moment and then lets go."))
+                    Footnote(String(localized: "This tests a Freeband message. Other apps use iPhone notification sharing."))
                 }
                 .padding(.horizontal, FBSpace.gutter)
                 .padding(.top, FBSpace.xs)
@@ -260,8 +264,9 @@ struct NotifySheet: View {
         }
         .fbPinnedPrimary(String(localized: "Send to band"),
                          isEnabled: !busy && !message.trimmingCharacters(in: .whitespaces).isEmpty) {
-            sent = true
-            model.notify(band, title: title, body: message)
+            attempted = true
+            sent = model.notify(band, title: title, body: message)
+            sendToken = link.sessionToken
         }
         .fbSheet(.action)
     }
@@ -273,7 +278,7 @@ struct NotifySheet: View {
 
     private var status: String {
         switch link.phase {
-        case .done: String(localized: "Sent to the band.")
+        case .done: String(localized: "The band confirmed receipt of the packet.")
         case .failed(let message): message
         default: link.phase.label
         }

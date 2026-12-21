@@ -15,8 +15,10 @@ struct FindBandIntent: AppIntent {
             return .result(dialog: "There's no band in Freeband yet.")
         }
         guard band.supportsFind else { return .result(dialog: "\(band.shortName) can't vibrate on request.") }
-        model.findBand(band, start: true)
-        return .result(dialog: "\(band.shortName) is vibrating.")
+        guard await model.waitForShortcut(), model.findBand(band, start: true) else {
+            return .result(dialog: "Could not start. Check the band connection and try again.")
+        }
+        return .result(dialog: "Asking \(band.shortName) to vibrate.")
     }
 }
 
@@ -33,7 +35,9 @@ struct SendToBandIntent: AppIntent {
         guard let model = AppModel.shared, let band = model.selectedBand() else {
             return .result(dialog: "There's no band in Freeband yet.")
         }
-        model.notify(band, title: "Freeband", body: message)
+        guard await model.waitForShortcut(), model.notify(band, title: "Freeband", body: message) else {
+            return .result(dialog: "Could not start. Check the band connection and try again.")
+        }
         return .result(dialog: "Sending the notification to your band.")
     }
 }
@@ -48,7 +52,9 @@ struct SyncBandIntent: AppIntent {
         guard let model = AppModel.shared, let band = model.selectedBand() else {
             return .result(dialog: "There's no band in Freeband yet.")
         }
-        model.start(band, .sync)
+        guard await model.waitForShortcut(), model.start(band, .sync) else {
+            return .result(dialog: "Could not start. Check the band connection and try again.")
+        }
         return .result(dialog: "Syncing.")
     }
 }

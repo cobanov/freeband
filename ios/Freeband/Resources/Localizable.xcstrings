@@ -7468,6 +7468,56 @@
           }
         }
       }
+    },
+    "This tests a Freeband message. Other apps use iPhone notification sharing.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu düğme Freeband mesajını test eder. Diğer uygulamaların bildirimlerini iPhone paylaşır."
+          }
+        }
+      }
+    },
+    "The band confirmed receipt of the packet.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bileklik paketi aldığını doğruladı."
+          }
+        }
+      }
+    },
+    "Sent without confirmation. Check the band before retrying.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alındı onayı gelmedi. Tekrar denemeden önce bilekliği kontrol et."
+          }
+        }
+      }
+    },
+    "Could not start. Check the band connection and try again.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "İşlem başlatılamadı. Bileklik bağlantısını kontrol edip tekrar dene."
+          }
+        }
+      }
+    },
+    "Asking %@ to vibrate.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ için titreşim isteği gönderiliyor."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

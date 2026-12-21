@@ -1,0 +1,15 @@
+# Notification and sync review
+
+[CODE] At b74a95d, BandLink.swift:339–349 interrupted every held session. Lines 477–515 deferred even a known reconnect to an in-process timer. Lines 1532–1535 only logged restored peripherals. AppModel.swift:130–147 reset the buffers before BandLink could reject a busy start. Intents.swift:36–37 reported a send either way. AppModel+Background.swift:76–89 recorded a morning summary before the notification center accepted it.
+
+Three separate paths need separate checks.
+
+* [CODE] iOS can share system alerts directly over [ANCS](https://developer.apple.com/library/archive/documentation/CoreBluetooth/Reference/AppleNotificationCenterServiceSpecification/Introduction/Introduction.html). [Xiaomi's 10 Pro FAQ, notification Q9](https://www.mi.com/global/support/faq/details/KA-703579/) lists Bluetooth sharing, source application alerts and band Do Not Disturb. A positive CBPeripheral.ancsAuthorized describes permission alone. [UNVERIFIED] Whether this band subscribes, filters an app or vibrates for a specific event cannot be inferred from the permission.
+* [CODE] Explicit Freeband messages use the existing command from CAPABILITIES.md §3. A session completing does not certify that a person saw a banner. Do not forward other apps' private content or blindly resend an ambiguous send.
+* [CODE] The morning summary uses the [local notification center](https://developer.apple.com/documentation/usernotifications/unusernotificationcenter/add(_:withcompletionhandler:)). Only mark the day on successful return. An authorization or scheduling failure can retry after another eligible sync. Acceptance cannot guarantee presentation under Focus.
+
+[CODE] Apple documents [outstanding connection requests and restoration](https://developer.apple.com/library/archive/documentation/NetworkingInternetWeb/Conceptual/CoreBluetooth_concepts/CoreBluetoothBackgroundProcessingForIOSApps/PerformingTasksWhileYourAppIsInTheBackground.html). Reuse only a verified same-band V2 channel for sync or commands, retain its transport sequence, and revoke old timeouts when changing ownership. Hand a lost known connection back to Core Bluetooth immediately, preserving backoff for login and channel failures. No new protocol or permission is needed. iOS controls wake times. Force-quit is outside this guarantee.
+
+Test with the reliability harness, build for Simulator, then check that a normal sync returns to connected when Stay connected was already enabled. Verify a real source notification on a locked iPhone separately from the manual band test.
+
+[CODE] BandLink.swift at b74a95d:1289–1304 assigns the outgoing V2 frame sequence before incrementing it. Lines 1334–1340 match that sequence on a received transport ACK (the Live sample). Use the same existing framing for a manual notification, display confirmation only on its matching ACK and leave V1 explicitly unconfirmed. Keep the bounded protocol retransmission behavior on NACK. No automatic application-level retries. [UNVERIFIED] Receipt does not prove vibration.
