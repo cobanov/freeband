@@ -18,3 +18,9 @@
 ## Sleep
 
 [CODE] The main night pairs the hypnogram and its stage totals with a selected interval. Clicks and step buttons inspect the same recorded segment. The interval is half-open, so a pulse exactly at a transition belongs to the later segment. Omit the average if no sample was recorded. Percentages include awake time and exclude gaps. The sleep need card needs a measured duration.
+
+## Chart inspection
+
+[CODE] PlotPeriod groups equal local calendar dates for both periods. The 90-day view compares each partial week with the same offset days in the prior window. Headline values weight individual days equally. Missing samples stay empty on selection. HRV uses Analysis.range and Baseline.Floor.hrv on up to 14 valid nights from the prior 60 calendar days. No shading below three earlier values. Each weekly point uses its own week start as the cutoff. The range describes personal history without medical interpretation. HRV insights now open the HRV detail.
+
+Use iOS Simulator only for the interaction test. Generate the test scheme with `xcodegen generate --spec experience.yml` inside ios, then run the Experience scheme on a disposable simulator. Its synthetic demo replaces simulator data. Normal project generation omits this scheme.

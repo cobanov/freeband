@@ -115,14 +115,14 @@ struct Hypnogram: View {
                 if selection != nil {
                     Button { selection = nil } label: {
                         Image(systemName: "xmark").frame(width: 44, height: 44)
-                    }.accessibilityLabel(Text("Clear selection"))
+                    }.accessibilityIdentifier("freeband.sleep.clear").accessibilityLabel(Text("Clear selection"))
                 }
                 Button { selection = stages[(index ?? stages.count) - 1].start } label: {
                     Image(systemName: "chevron.left").frame(width: 44, height: 44)
                 }.disabled(index == 0).accessibilityLabel(Text("Previous stage"))
                 Button { selection = stages[(index ?? -1) + 1].start } label: {
                     Image(systemName: "chevron.right").frame(width: 44, height: 44)
-                }.disabled(index == stages.count - 1).accessibilityLabel(Text("Next stage"))
+                }.disabled(index == stages.count - 1).accessibilityIdentifier("freeband.sleep.next").accessibilityLabel(Text("Next stage"))
             }
             .buttonStyle(.plain).foregroundStyle(.textPrimary).font(.subheadline)
         }
@@ -165,9 +165,10 @@ struct Hypnogram: View {
                         .foregroundStyle(.textSecondary).lineStyle(StrokeStyle(lineWidth: 1, dash: [3, 3]))
                 }
             }
-            .chartXSelection(value: Binding<Date?>(get: { selection }, set: { date in
-                if showsTable, let date { selection = date == wake ? wake.addingTimeInterval(-0.001) : date }
-            }))
+            .inspectDates(showsTable) { date in
+                selection = min(date, wake.addingTimeInterval(-0.001))
+            }
+            .accessibilityIdentifier("freeband.sleep.chart")
             .chartForegroundStyleScale(domain: stageNames, range: HypnogramStage.allCases.map(\.color))
             .chartLegend(.hidden)
             .chartYScale(domain: stageNames)

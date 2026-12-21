@@ -138,6 +138,7 @@ struct TrendDetailView: View {
     @EnvironmentObject private var model: AppModel
     @AppStorage("trendRange") private var rangeValue = TrendRange.month.rawValue
     @Query private var liveSamples: [Sample]
+    @State private var lastVisible: DayKey?
 
     init(metric: TrendMetric, day: DayKey, band: Band, history: HealthHistory) {
         self.metric = metric
@@ -162,12 +163,45 @@ struct TrendDetailView: View {
         return steps.map { [today: Double($0)] } ?? [:]
     }
 
+    private func periodHeader(end: DayKey, count: Int) -> some View {
+        let start = end.adding(days: 1 - count)
+        let dates = start.noon.formatted(.dateTime.day().month(.abbreviated)) + " – " +
+                    end.noon.formatted(.dateTime.day().month(.abbreviated).year())
+        return HStack(spacing: 0) {
+            Button { lastVisible = end.adding(days: -count) } label: {
+                Image(systemName: "chevron.left").frame(width: 44, height: 44)
+            }.disabled(history.firstDay.map { $0 >= start } ?? true).accessibilityLabel(Text("Earlier period"))
+            VStack(spacing: 2) {
+                Text(dates).textStyle(.subhead).foregroundStyle(.textPrimary)
+                if end < day {
+                    Button { lastVisible = nil } label: {
+                        Text("Back to latest").textStyle(.caption).underline().frame(minHeight: 44)
+                    }
+                }
+            }.frame(maxWidth: .infinity)
+            Button { lastVisible = min(day, end.adding(days: count)) } label: {
+                Image(systemName: "chevron.right").frame(width: 44, height: 44)
+            }.disabled(end >= day).accessibilityLabel(Text("Later period"))
+        }.buttonStyle(.plain)
+    }
+
     var body: some View {
-        let points = history.points(metric, ending: day, override: overrides)
+        let end = lastVisible ?? day
+        let count = range.wrappedValue.rawValue
+        let points = history.points(metric, ending: end, days: max(count * 2, count + (metric == .hrv ? Baseline.lookbackDays : 0)), override: overrides)
         let days = points.suffix(range.wrappedValue.rawValue).reversed().filter { $0.value != nil }
         ScrollView {
             VStack(alignment: .leading, spacing: FBSpace.l) {
-                Card { TrendChart(metric: metric, points: points, range: range) }
+                Card {
+                    VStack(alignment: .leading, spacing: FBSpace.xs) {
+                        periodHeader(end: end, count: count)
+                        Divider()
+                        TrendChart(metric: metric, points: points, range: range)
+                    }
+                }
+                if metric == .hrv {
+                    Footnote(String(localized: "The shaded band uses up to 14 recorded nights in the preceding 60 days."))
+                }
                 VStack(alignment: .leading, spacing: FBSpace.xs) {
                     SectionHeader(title: String(localized: "Days"))
                     if days.isEmpty {

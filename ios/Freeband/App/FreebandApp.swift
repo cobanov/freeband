@@ -140,6 +140,7 @@ struct RootView: View {
         case .sleep: router.tab = .sleep
         case .trends: router.tab = .trends
         case .band: router.tab = .band
+        case .hrv: router.tab = .trends; router.trendsPath = [.trend(.hrv, day: today)]
         case .scoreRecovery: router.tab = .today; router.todayPath = [.score(.recovery, day: today)]
         case .scoreSleep: router.tab = .today; router.todayPath = [.score(.sleep, day: today)]
         case .scoreStrain: router.tab = .today; router.todayPath = [.score(.strain, day: today)]
@@ -157,6 +158,7 @@ struct RootView: View {
 /// DEBUG `-freeband-screen <name>` jumps to a screen for screenshots.
 enum DebugScreen: String {
     case today, sleep, trends, band, settings, onboarding, live, connection
+    case hrv
     case scoreRecovery = "score-recovery"
     case scoreSleep = "score-sleep"
     case scoreStrain = "score-strain"

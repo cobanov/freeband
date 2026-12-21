@@ -63,7 +63,7 @@ struct ScoreDetailView: View {
                 }
 
                 Card {
-                    TrendChart(metric: kind.trendMetric, points: history.points(kind.trendMetric, ending: day), range: $range)
+                    TrendChart(metric: kind.trendMetric, points: history.points(kind.trendMetric, ending: day, days: 2 * range.rawValue), range: $range)
                 }
 
                 ListCard {

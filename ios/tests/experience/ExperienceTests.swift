@@ -1,0 +1,55 @@
+import XCTest
+
+#if targetEnvironment(simulator)
+final class ExperienceTests: XCTestCase {
+    @MainActor
+    func testSleepAndHistory() throws {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        func open(_ screen: String) {
+            app.launchArguments = ["-freeband-demo", "full", "-freeband-screen", screen, "-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
+            app.launch()
+        }
+        func press(_ id: String) {
+            let button = app.buttons[id].firstMatch
+            XCTAssertTrue(button.waitForExistence(timeout: 18), id)
+            XCTAssertTrue(button.isEnabled, id)
+            button.tap()
+        }
+        func save(_ label: String) {
+            let picture = XCTAttachment(screenshot: app.screenshot())
+            picture.name = label
+            picture.lifetime = .keepAlways
+            add(picture)
+        }
+        open("sleep")
+        press("freeband.sleep.next")
+        press("freeband.sleep.next")
+        save("Stage")
+        press("freeband.sleep.clear")
+        XCTAssertFalse(app.buttons["freeband.sleep.clear"].exists)
+        let stages = app.descendants(matching: .any)["freeband.sleep.chart"].firstMatch
+        XCTAssertTrue(stages.exists)
+        stages.coordinate(withNormalizedOffset: CGVector(dx: 0.52, dy: 0.5)).tap()
+        press("freeband.sleep.clear")
+        open("hrv")
+        let zoom = app.buttons["freeband.trend.in"].firstMatch
+        XCTAssertTrue(zoom.waitForExistence(timeout: 18))
+        if !zoom.isEnabled { press("freeband.trend.out") }
+        if !app.buttons["freeband.trend.out"].firstMatch.isEnabled { press("freeband.trend.in") }
+        press("freeband.trend.in")
+        XCTAssertFalse(app.buttons["freeband.trend.in"].firstMatch.isEnabled)
+        press("freeband.trend.compare")
+        XCTAssertTrue(app.staticTexts["Previous period"].firstMatch.waitForExistence(timeout: 3) ||
+                      app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", "Previous period")).count > 0)
+        save("Compare")
+        let chart = app.descendants(matching: .any)["freeband.trend.chart"].firstMatch
+        XCTAssertTrue(chart.exists)
+        chart.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
+        save("Selected")
+        press("freeband.trend.clear")
+        press("freeband.trend.out")
+        XCTAssertTrue(app.buttons["freeband.trend.in"].firstMatch.isEnabled)
+    }
+}
+#endif

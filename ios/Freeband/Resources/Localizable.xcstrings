@@ -7958,6 +7958,146 @@
           }
         }
       }
+    },
+    "Previous period": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Önceki dönem"
+          }
+        }
+      }
+    },
+    "Earlier period": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bir dönem geri"
+          }
+        }
+      }
+    },
+    "Later period": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bir dönem ileri"
+          }
+        }
+      }
+    },
+    "Back to latest": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Son kayıtlara dön"
+          }
+        }
+      }
+    },
+    "Compare": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Karşılaştır"
+          }
+        }
+      }
+    },
+    "Zoom out": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Uzaklaştır"
+          }
+        }
+      }
+    },
+    "Zoom in": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yakınlaştır"
+          }
+        }
+      }
+    },
+    "Personal range · %@": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kişisel aralık · %@"
+          }
+        }
+      }
+    },
+    "%lld recorded nights before %@": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%2$@ öncesinde ölçülen %1$lld gece"
+          }
+        }
+      }
+    },
+    "Building your range · %lld/%lld nights": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aralığın hesaplanıyor · %lld/%lld gece"
+          }
+        }
+      }
+    },
+    "Nightly HRV": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gece HRV’si"
+          }
+        }
+      }
+    },
+    "Compare nights": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Geceleri karşılaştır"
+          }
+        }
+      }
+    },
+    "The shaded band uses up to 14 recorded nights in the preceding 60 days.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Renkli alan, önceki 60 gün içindeki son 14 geçerli geceye dayanır. En az 3 gece gerekir."
+          }
+        }
+      }
+    },
+    "Tap a point to inspect its value.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bir değeri incelemek için grafiğe dokun."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

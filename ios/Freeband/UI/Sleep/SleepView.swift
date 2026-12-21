@@ -137,8 +137,21 @@ struct SleepNightScreen: View {
             }
         }
 
-        NightHRVSection(night: night, value: result?.hrv?.rmssd)
-            .id("hrv")
+        VStack(alignment: .leading, spacing: FBSpace.xs) {
+            NightHRVSection(night: night, value: result?.hrv?.rmssd)
+            let earlier = (1...Baseline.lookbackDays).compactMap { history.score(day.adding(days: -$0))?.hrv }
+            if !earlier.isEmpty || history.score(day)?.hrv != nil {
+                let ref = Analysis.range(history.score(day)?.hrv, previous: earlier, floor: .hrv, bounds: 0...Double.greatestFiniteMagnitude)
+                NavigationLink(value: Route.trend(.hrv, day: day.index)) {
+                    Card {
+                        VStack(alignment: .leading, spacing: FBSpace.xs) {
+                            SectionHeader(title: String(localized: "Nightly HRV"), trailing: String(localized: "Compare nights"))
+                            ReferenceLegend(reference: ref, date: day.date)
+                        }
+                    }
+                }.buttonStyle(.plain)
+            }
+        }.id("hrv")
 
         let spo2 = night.spo2Points
         if spo2.count > 1 {

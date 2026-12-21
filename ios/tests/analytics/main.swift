@@ -832,5 +832,35 @@ near("stage pulse uses only available samples", firstStage.mean([(midnight, 61),
 check("missing pulse is unavailable", firstStage.mean([]) == nil)
 check("zero interval has no readings", !NightInterval(start: midnight, end: midnight).contains(midnight))
 
+var drawCalendar = Calendar(identifier: .gregorian)
+drawCalendar.timeZone = TimeZone(identifier: "America/New_York")!
+drawCalendar.firstWeekday = 2
+let drawEnd = drawCalendar.date(from: DateComponents(year: 2026, month: 3, day: 11))!
+func chartDay(_ delta: Int) -> Date { drawCalendar.date(byAdding: .day, value: delta, to: drawEnd)! }
+let plotPoints = (-179...0).map { offset -> TrendPoint in
+    TrendPoint(date: chartDay(offset), value: offset == -1 ? nil : Double(200 + offset))
+}
+let drawn = PlotPeriod(points: plotPoints.reversed(), days: 7, weekly: false, hrv: true, calendar: drawCalendar)
+equal("seven local days across DST", drawn.buckets.count, 7)
+near("prior aligned by day", drawn.buckets.last?.previous, 193)
+near("selected day after DST", drawn.bucket(at: chartDay(-3).addingTimeInterval(7200), calendar: drawCalendar)?.value, 197)
+check("missing day does not jump", drawn.bucket(at: chartDay(-1), calendar: drawCalendar)?.value == nil)
+equal("coverage", drawn.current.count, 6)
+equal("HRV uses last 14 recorded", drawn.buckets.last?.reference?.days, 14)
+near("HRV median excludes current and gap", drawn.buckets.last?.reference?.median, 191.5)
+let earlyPlot = PlotPeriod(points: Array(plotPoints.suffix(4)), days: 7, weekly: false, hrv: true, calendar: drawCalendar)
+equal("HRV calibrating", earlyPlot.buckets.last?.reference?.status, .calibrating)
+equal("HRV calibration nights", earlyPlot.buckets.last?.reference?.days, 2)
+let quarterPlot = PlotPeriod(points: plotPoints, days: 90, weekly: true, hrv: true, calendar: drawCalendar)
+near("last partial Mon-Wed, Tue missing", quarterPlot.buckets.last?.value, 199)
+near("earlier aligned partial window", quarterPlot.buckets.last?.previous, 109)
+equal("90 day start", quarterPlot.buckets.first?.start, chartDay(-89))
+equal("prior window start", quarterPlot.buckets.first?.previousStart, chartDay(-179))
+equal("pinch in", PlotPeriod.zoom(days: 90, scale: 1.4), 30)
+equal("pinch out", PlotPeriod.zoom(days: 7, scale: 0.6), 30)
+equal("ignore jitter", PlotPeriod.zoom(days: 7, scale: 1.04), 7)
+equal("cap zoom", PlotPeriod.zoom(days: 90, scale: 0.4), 90)
+equal("empty history", PlotPeriod(points: [], days: 7, weekly: false, hrv: true).buckets.count, 0)
+
 print("\(passed) passed, \(failed) failed")
 exit(failed == 0 ? 0 : 1)
