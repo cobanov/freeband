@@ -52,12 +52,18 @@ struct HypnogramSegment: Identifiable, Hashable, Sendable {
 struct Hypnogram: View {
     let segments: [HypnogramSegment]
     var showsTable = true
+    var pulse: [NightPoint] = []
+    @State private var selection: Date?
 
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.legibilityWeight) private var legibilityWeight
     @ScaledMetric(relativeTo: .caption) private var rowPitch: CGFloat = 22
 
-    private var sorted: [HypnogramSegment] { segments.sorted { $0.start < $1.start } }
+    private var sorted: [HypnogramSegment] { segments.filter { $0.duration > 0 }.sorted { $0.start < $1.start } }
+    private var selectedIndex: Int? {
+        guard let selection else { return nil }
+        return sorted.firstIndex { NightInterval(start: $0.start, end: $0.end).contains(selection) }
+    }
     private var bed: Date? { sorted.first?.start }
     private var wake: Date? { sorted.map(\.end).max() }
     private var stageNames: [String] { HypnogramStage.allCases.map(\.name) }
@@ -66,7 +72,11 @@ struct Hypnogram: View {
         VStack(alignment: .leading, spacing: FBSpace.s) {
             if let bed, let wake, wake > bed {
                 chart(bed: bed, wake: wake)
-                if showsTable { StageTable(segments: sorted) }
+                if showsTable {
+                    stageDetails
+                    StageTable(segments: sorted)
+                    Footnote(String(localized: "Percentages include all recorded stages, including awake time."))
+                }
             } else {
                 Text("No stages for this night.")
                     .textStyle(.body)
@@ -74,6 +84,51 @@ struct Hypnogram: View {
                     .frame(maxWidth: .infinity, minHeight: rowPitch * 4, alignment: .leading)
             }
         }
+    }
+
+    private var stageDetails: some View {
+        let stages = sorted
+        let index = selectedIndex
+        let stack = dynamicTypeSize >= .xxLarge ? AnyLayout(VStackLayout(alignment: .leading, spacing: FBSpace.xxs))
+            : AnyLayout(HStackLayout(spacing: FBSpace.xxs))
+        return stack {
+            VStack(alignment: .leading, spacing: 3) {
+                if let index, stages.indices.contains(index) {
+                    let segment = stages[index]
+                    let interval = NightInterval(start: segment.start, end: segment.end)
+                    let average = interval.mean(pulse.map { ($0.date, $0.value) })
+                    Text(segment.stage.name + " · " + FBFormat.span(segment.start, segment.end))
+                        .textStyle(.figureS).foregroundStyle(.textPrimary)
+                    Text([FBFormat.duration(minutes: segment.duration / 60), average.map { String(localized: "Avg \(FBFormat.bpm($0))") }]
+                        .compactMap { $0 }.joined(separator: " · "))
+                        .textStyle(.caption).foregroundStyle(.textSecondary)
+                } else {
+                    Text(selection == nil ? String(localized: "Explore sleep stages") : String(localized: "No recorded stage here"))
+                        .textStyle(.subhead).foregroundStyle(.textPrimary)
+                    Text("Tap the graph or use the arrows").textStyle(.caption).foregroundStyle(.textSecondary)
+                }
+            }
+            .fixedSize(horizontal: false, vertical: true)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .accessibilityElement(children: .combine)
+            HStack(spacing: 0) {
+                if selection != nil {
+                    Button { selection = nil } label: {
+                        Image(systemName: "xmark").frame(width: 44, height: 44)
+                    }.accessibilityLabel(Text("Clear selection"))
+                }
+                Button { selection = stages[(index ?? stages.count) - 1].start } label: {
+                    Image(systemName: "chevron.left").frame(width: 44, height: 44)
+                }.disabled(index == 0).accessibilityLabel(Text("Previous stage"))
+                Button { selection = stages[(index ?? -1) + 1].start } label: {
+                    Image(systemName: "chevron.right").frame(width: 44, height: 44)
+                }.disabled(index == stages.count - 1).accessibilityLabel(Text("Next stage"))
+            }
+            .buttonStyle(.plain).foregroundStyle(.textPrimary).font(.subheadline)
+        }
+        .padding(.leading, FBSpace.xs)
+        .padding(.vertical, FBSpace.xxs)
+        .background(Color.textPrimary.opacity(0.045), in: RoundedRectangle(cornerRadius: 12))
     }
 
     /// Stage names sit in their own column, one per 12pt row, so they never collide with the
@@ -92,15 +147,27 @@ struct Hypnogram: View {
                 }
             }
             .accessibilityHidden(true)
-            Chart(sorted) { segment in
-                RectangleMark(
-                    xStart: .value("Start", segment.start),
-                    xEnd: .value("End", segment.end),
-                    y: .value("Stage", segment.stage.name),
-                    height: .fixed(FBSize.hypnogramRow)
-                )
-                .foregroundStyle(by: .value("Stage", segment.stage.name))
+            let stages = sorted
+            let index = selectedIndex
+            Chart {
+                ForEach(stages) { segment in
+                    RectangleMark(xStart: .value("Start", segment.start), xEnd: .value("End", segment.end),
+                                  y: .value("Stage", segment.stage.name), height: .fixed(FBSize.hypnogramRow))
+                        .cornerRadius(3)
+                        .foregroundStyle(by: .value("Stage", segment.stage.name))
+                        .opacity(index == nil || segment.start == stages[index ?? 0].start ? 1 : 0.44)
+                }
+                if let index {
+                    let active = stages[index]
+                    RuleMark(x: .value("Start", active.start))
+                        .foregroundStyle(.textSecondary).lineStyle(StrokeStyle(lineWidth: 1, dash: [3, 3]))
+                    RuleMark(x: .value("End", active.end))
+                        .foregroundStyle(.textSecondary).lineStyle(StrokeStyle(lineWidth: 1, dash: [3, 3]))
+                }
             }
+            .chartXSelection(value: Binding<Date?>(get: { selection }, set: { date in
+                if showsTable, let date { selection = date == wake ? wake.addingTimeInterval(-0.001) : date }
+            }))
             .chartForegroundStyleScale(domain: stageNames, range: HypnogramStage.allCases.map(\.color))
             .chartLegend(.hidden)
             .chartYScale(domain: stageNames)
@@ -157,7 +224,7 @@ struct StageTable: View {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.locale) private var locale
     @ScaledMetric(relativeTo: .body) private var nameWidth: CGFloat = 56
-    @ScaledMetric(relativeTo: .body) private var timeWidth: CGFloat = 64
+    @ScaledMetric(relativeTo: .body) private var timeWidth: CGFloat = 88
 
     private var total: TimeInterval { segments.reduce(0) { $0 + $1.duration } }
 
@@ -175,7 +242,7 @@ struct StageTable: View {
         let percent = share.formatted(.percent.precision(.fractionLength(0)).locale(locale))
         let duration = Self.format(time, locale: locale)
         return Group {
-            if dynamicTypeSize.isAccessibilitySize {
+            if dynamicTypeSize >= .xLarge {
                 // Stacked: name on one line, time and share on the next; no bar.
                 VStack(alignment: .leading, spacing: 2) {
                     HStack(alignment: .firstTextBaseline, spacing: FBSpace.xs) {
@@ -204,12 +271,15 @@ struct StageTable: View {
                     Text(duration)
                         .textStyle(.figureS)
                         .foregroundStyle(.textPrimary)
-                        .frame(minWidth: timeWidth, alignment: .leading)
+                        .lineLimit(1).minimumScaleFactor(0.72)
+                        .frame(width: timeWidth, alignment: .leading)
                     GeometryReader { proxy in
-                        Rectangle()
-                            .fill(stage.color)
-                            .frame(width: max(share > 0 ? 2 : 0, proxy.size.width * share), height: 4)
-                            .frame(maxHeight: .infinity, alignment: .center)
+                        ZStack(alignment: .leading) {
+                            Capsule().fill(Color.textPrimary.opacity(0.065))
+                            Capsule().fill(stage.color).frame(width: max(share > 0 ? 2 : 0, proxy.size.width * share))
+                        }
+                        .frame(height: 6)
+                        .frame(maxHeight: .infinity, alignment: .center)
                     }
                     .frame(height: 12)
                     .accessibilityHidden(true)

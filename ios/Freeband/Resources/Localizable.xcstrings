@@ -7868,6 +7868,96 @@
           }
         }
       }
+    },
+    "Time asleep": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Uyku süresi"
+          }
+        }
+      }
+    },
+    "Percentages include all recorded stages, including awake time.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yüzdeler, uyanık geçirilen süre dahil kayıtlı tüm evreleri kapsar."
+          }
+        }
+      }
+    },
+    "Avg %@": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ort. %@"
+          }
+        }
+      }
+    },
+    "Explore sleep stages": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Uyku evreleri"
+          }
+        }
+      }
+    },
+    "No recorded stage here": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu aralıkta kayıt yok"
+          }
+        }
+      }
+    },
+    "Tap the graph or use the arrows": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Grafiğe dokun veya okları kullan"
+          }
+        }
+      }
+    },
+    "Clear selection": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Seçimi kaldır"
+          }
+        }
+      }
+    },
+    "Previous stage": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Önceki evre"
+          }
+        }
+      }
+    },
+    "Next stage": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sonraki evre"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

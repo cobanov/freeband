@@ -14,3 +14,7 @@
 ## Score changes
 
 [CODE] Recovery.swift and SleepScore.swift normalize the weighted sum over available inputs. A point change is a subscore change multiplied by its normalized weight. When the sleep duration limit changes, account for its effect separately. Explain only like-for-like scores and identify rounding. Strain is cumulative, so avoid comparing an unfinished day to a full one. Analytics tests cover missing inputs, weight changes and the duration limit.
+
+## Sleep
+
+[CODE] The main night pairs the hypnogram and its stage totals with a selected interval. Clicks and step buttons inspect the same recorded segment. The interval is half-open, so a pulse exactly at a transition belongs to the later segment. Omit the average if no sample was recorded. Percentages include awake time and exclude gaps. The sleep need card needs a measured duration.

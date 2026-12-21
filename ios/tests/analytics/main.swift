@@ -824,5 +824,13 @@ check("weights changed", ScoreChange(before: scBefore, now: [.init("duration", 1
 check("no effect for equal days", ScoreChange(before: scBefore, now: scBefore)?.effects.isEmpty == true)
 check("no division without contributors", ScoreChange(before: [], now: []) == nil)
 
+let firstStage = NightInterval(start: midnight, end: midnight.addingTimeInterval(300))
+check("stage excludes prior reading", !firstStage.contains(midnight.addingTimeInterval(-1)))
+check("stage includes its start", firstStage.contains(midnight))
+check("next stage owns boundary", !firstStage.contains(midnight.addingTimeInterval(300)))
+near("stage pulse uses only available samples", firstStage.mean([(midnight, 61), (midnight.addingTimeInterval(120), 65), (midnight.addingTimeInterval(300), 110)]), 63)
+check("missing pulse is unavailable", firstStage.mean([]) == nil)
+check("zero interval has no readings", !NightInterval(start: midnight, end: midnight).contains(midnight))
+
 print("\(passed) passed, \(failed) failed")
 exit(failed == 0 ? 0 : 1)
