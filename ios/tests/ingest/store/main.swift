@@ -334,13 +334,20 @@ func run() async {
         ("Xiaomi Smart Band 8 A1B2", .band8, "band10"),
         ("Xiaomi Smart Band 8 Pro 1C2D", .band10Pro, "band10pro"),  // Bluetooth Classic only: not a Band 8 here
         ("Xiaomi Smart Band 8 Active 3E4F", .band10, "band10"),
+        ("Xiaomi Smart Band 9", .band9, "band10"),
+        ("Xiaomi Smart Band 9 C3D4", .band9, "band10"),
+        ("Xiaomi Smart Band 9 8A10", .band9, "band10"),  // digits in the suffix don't change the model
+        ("Xiaomi Smart Band 9 Pro 5A6B", .band10Pro, "band10pro"),  // another device: not a Band 9 here
+        ("Xiaomi Smart Band 9 Active 7C8D", .band10, "band10"),
+        ("Xiaomi Smart Band 10 9A1B", .band10, "band10"),
     ]
     for (name, family, code) in bandNames {
         equal(name, Band.family(name: name), family)
         equal("\(name) model code", Band.modelCode(for: name), code)
     }
-    equal("short names", [Band(name: "XiaomiWatchS1Active 5E6F", mac: nil).shortName, Band(name: "Xiaomi Smart Band 8", mac: nil).shortName],
-          ["Watch S1 Active", "Band 8"])
+    equal("short names", [Band(name: "XiaomiWatchS1Active 5E6F", mac: nil).shortName, Band(name: "Xiaomi Smart Band 8", mac: nil).shortName,
+                          Band(name: "Xiaomi Smart Band 9 C3D4", mac: nil).shortName],
+          ["Watch S1 Active", "Band 8", "Band 9"])
     equal("display name", Band.displayName(name: "Xiaomi Watch S1 Active", mac: "AA:BB:CC:DD:5E:6F"), "Watch S1 Active (5E6F)")
     // The Watch S1 Active accepts Find and doesn't vibrate (firmware 1.4.174).
     equal("no Find", Band.Family.allCases.filter { !$0.supportsFind }, [.watchS1Active])
