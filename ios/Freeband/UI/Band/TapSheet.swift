@@ -4,6 +4,14 @@ import UIKit
 struct TapSheet: View {
     let band: Band
     var face: TrialFace = .tap
+    var daily: DailyScore? = nil
+    @State private var sentSnapshot: ScoreSnapshot?
+
+    private func snapshot(at now: Date = Date()) -> ScoreSnapshot? {
+        guard face == .scores, let daily, daily.bandID == band.id,
+              daily.dayIndex == DayKey.current(now).index else { return nil }
+        return ScoreSnapshot(recovery: daily.recoveryScore, sleep: daily.sleepScore, at: now)
+    }
     @Environment(\.dismiss) private var dismiss
     @EnvironmentObject private var model: AppModel
     @EnvironmentObject private var link: BandLink
@@ -12,10 +20,11 @@ struct TapSheet: View {
     @State private var savedIdle: Bool?
 
     private var step: TapTransfer.Step? {
-        link.tapBand == band.id && link.selectedFace == face ? link.tapStatus : nil
+        if face == .scores && !requested { return nil }
+        return link.tapBand == band.id && link.selectedFace == face ? link.tapStatus : nil
     }
     private var transferring: Bool {
-        link.tapBand == band.id && link.purpose == .tap(face) && link.phase.isBusy
+        link.tapBand == band.id && link.selectedFace == face && link.purpose.isInstall && link.phase.isBusy
     }
     private var complete: Bool {
         step == .installed || step == .present || (face == .live && installedLive && !transferring)
@@ -41,7 +50,9 @@ struct TapSheet: View {
             SheetHeader(title: face.title)
             ScrollView {
                 VStack(spacing: FBSpace.m) {
-                    if !complete || face == .tap, let preview = UIImage(named: face == .tap ? "TapPreview.png" : "LivePreview.png") {
+                    if face == .scores {
+                        ScoreDialPreview(snapshot: (complete || transferring) ? sentSnapshot : snapshot())
+                    } else if !complete || face == .tap, let preview = UIImage(named: face == .tap ? "TapPreview.png" : "LivePreview.png") {
                         Image(uiImage: preview).resizable().scaledToFit().frame(height: 200)
                             .clipShape(RoundedRectangle(cornerRadius: 32)).accessibilityHidden(true)
                     }
@@ -50,7 +61,15 @@ struct TapSheet: View {
                         ProgressView(value: Double(n), total: 100)
                     }
                     if !message.isEmpty { Text(message).textStyle(.body) }
-                    if face == .live {
+                    if face == .scores {
+                        if complete {
+                            Footnote(String(localized: "Select Freeband Scores on the band. The bottom line shows the date and time you sent the scores."))
+                        } else if snapshot() == nil {
+                            Footnote(String(localized: "No scores for today yet. Sync Freeband, then open this screen again."))
+                        } else if !transferring {
+                            Footnote(String(localized: "Send today’s scores to a separate watch face. Send again to refresh it. A dash means a score is missing. Weather stays unchanged."))
+                        }
+                    } else if face == .live {
                         if complete {
                             sampleControls
                         } else {
@@ -70,12 +89,17 @@ struct TapSheet: View {
             }
         }
         .fbPinnedPrimary(actionTitle,
-                         isEnabled: complete || transferring || (!link.phase.isBusy && !model.isDemo)) {
+                         isEnabled: complete || transferring || (!link.phase.isBusy && !model.isDemo
+                            && (face != .scores || (snapshot() != nil && !model.ingestBusy)))) {
             if complete { dismiss() }
             else if transferring { link.stop() }
             else {
+                if face == .scores {
+                    guard !model.isDemo, !model.ingestBusy, let scores = snapshot() else { return }
+                    sentSnapshot = scores
+                }
                 requested = true
-                model.start(band, .tap(face))
+                model.start(band, .tap(face, sentSnapshot))
             }
         }
         .interactiveDismissDisabled(transferring)
@@ -94,6 +118,7 @@ struct TapSheet: View {
     private var actionTitle: String {
         if complete { return String(localized: "Close") }
         if transferring { return String(localized: "Stop transfer") }
+        if face == .scores { return String(localized: "Send scores") }
         return face == .tap ? String(localized: "Install Freeband Tap") : String(localized: "Install Freeband Live")
     }
     private var sampling: Bool {

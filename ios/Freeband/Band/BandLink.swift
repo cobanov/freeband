@@ -34,7 +34,7 @@ final class BandLink: NSObject, ObservableObject {
     /// `send` authenticates, sends the given protobuf commands encrypted, then lets go.
     /// `hold` is the held session; it starts only through `hold(_:)`.
     enum Purpose: Equatable {
-        case check, sync, live, send([Data]), hold, tap(TrialFace), liveSample(LiveSample)
+        case check, sync, live, send([Data]), hold, tap(TrialFace, ScoreSnapshot? = nil), liveSample(LiveSample)
         /// Asks the band how it would pair (docs/BIND.md step 1) and stops there.
         case bindProbe
 
@@ -55,7 +55,7 @@ final class BandLink: NSObject, ObservableObject {
             case .live: return "live"
             case .send: return "send"
             case .hold: return "hold"
-            case .tap(let face): return face.title
+            case .tap(let face, _): return face.title
             case .liveSample: return "Live sample"
             case .bindProbe: return "bind probe"
             }
@@ -388,7 +388,7 @@ final class BandLink: NSObject, ObservableObject {
             lastSentAt = 0
             sampleState = .connecting
         }
-        if case .tap(let face) = purpose {
+        if case .tap(let face, _) = purpose {
             selectedFace = face
             tapBand = target.id
             tapStatus = .connecting
@@ -648,11 +648,11 @@ final class BandLink: NSObject, ObservableObject {
             }
             return
         }
-        if case .tap(let face) = purpose {
+        if case .tap(let face, let scores) = purpose {
             stage = .reading
             guard transport == .v2, keys != nil,
                   let url = Bundle.main.url(forResource: face.rawValue, withExtension: "face"),
-                  let data = try? Data(contentsOf: url), let transfer = TapTransfer(data, selected: face)
+                  let data = try? Data(contentsOf: url), let transfer = TapTransfer(data, selected: face, scores: scores)
             else { endTap("BLE V2 / .face"); return }
             tapTransfer = transfer
             sendCommand(MiAuth.systemGet(2), encrypted: true)
@@ -1123,6 +1123,7 @@ final class BandLink: NSObject, ObservableObject {
     /// Hands the channel back to Mi Fitness.
     private func release() {
         tapTransfer = nil
+        if case .tap(.scores, _) = purpose { purpose = .tap(.scores) }
         sampleCity = nil
         active = false
         pendingStart = nil

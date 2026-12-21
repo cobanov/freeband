@@ -3,16 +3,70 @@ import CryptoKit
 import zlib
 
 enum TrialFace: String {
-    case tap = "FreebandTap", live = "FreebandLive"
-    var id: String { self == .tap ? TapTransfer.id : "167287613" }
-    var title: String { self == .tap ? "Freeband Tap" : "Freeband Live" }
-    var expectedSize: Int { self == .tap ? 735208 : 725876 }
+    case tap = "FreebandTap", live = "FreebandLive", scores = "FreebandScores"
+    var id: String {
+        switch self {
+        case .tap: TapTransfer.id
+        case .live: "167287613"
+        case .scores: "167287614"
+        }
+    }
+    var title: String {
+        switch self {
+        case .tap: "Freeband Tap"
+        case .live: "Freeband Live"
+        case .scores: "Freeband Scores"
+        }
+    }
+    var expectedSize: Int {
+        switch self {
+        case .tap: 735208
+        case .live: 725876
+        case .scores: 724256
+        }
+    }
     var digest: String {
-        self == .tap ? TapTransfer.digest : "e59e3385a3a60f7d39a9f3b1e17a9cedc76b54709cb5fa2e7f365670ed3cf080"
+        switch self {
+        case .tap: TapTransfer.digest
+        case .live: "e59e3385a3a60f7d39a9f3b1e17a9cedc76b54709cb5fa2e7f365670ed3cf080"
+        case .scores: "435bb8dec87c78f4f7659f1d43a79de9752e473cb69eb796bf42962442cc8bed"
+        }
     }
 }
 
-/// One of two pinned faces. See docs/FREEBAND-TAP.md for the wire contract.
+/// A local, manually requested snapshot. Never store or log a personalized file.
+struct ScoreSnapshot: Equatable {
+    let recovery: Int?
+    let sleep: Int?
+    let timestamp: Date
+    private let stamp: String
+
+    init?(recovery: Int?, sleep: Int?, at date: Date, zone: TimeZone = .current) {
+        let numbers = [recovery, sleep].compactMap { $0 }
+        guard !numbers.isEmpty, numbers.allSatisfy({ (0...100).contains($0) }) else { return nil }
+        self.recovery = recovery
+        self.sleep = sleep
+        timestamp = date
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = zone
+        let values = [Calendar.Component.day, .month, .hour, .minute]
+        stamp = values.map { String(format: "%02d", calendar.component($0, from: date)) }.joined()
+    }
+
+    fileprivate func fill(_ template: Data) -> Data? {
+        let placeholder = Data("FBS1:---:---:00000000".utf8)
+        guard let range = template.range(of: placeholder),
+              template.range(of: placeholder, in: range.upperBound..<template.endIndex) == nil else { return nil }
+        func digits(_ n: Int?) -> String { n.map { String(format: "%03d", $0) } ?? "---" }
+        let payload = Data("FBS1:\(digits(recovery)):\(digits(sleep)):\(stamp)".utf8)
+        guard payload.count == range.count else { return nil }
+        var file = template
+        file.replaceSubrange(range, with: payload)
+        return file
+    }
+}
+
+/// One of three pinned faces. See docs/FREEBAND-TAP.md and docs/FREEBAND-SCORES.md.
 /// No file picker, firmware upload, automatic face deletion or credential export.
 final class TapTransfer {
     enum Step: Equatable {
@@ -42,13 +96,19 @@ final class TapTransfer {
 
     let selected: TrialFace
 
-    init?(_ file: Data, selected: TrialFace = .tap) {
+    init?(_ file: Data, selected: TrialFace = .tap, scores: ScoreSnapshot? = nil) {
         self.selected = selected
         guard file.count == selected.expectedSize,
               SHA256.hash(data: file).map({String(format: "%02x", $0)}).joined() == selected.digest,
               file[40..<49].elementsEqual(selected.id.utf8) else { return nil }
-        self.file = file
-        md5 = Data(Insecure.MD5.hash(data: file)) // Xiaomi's file identifier
+        if selected == .scores {
+            guard let personalized = scores?.fill(file) else { return nil }
+            self.file = personalized
+        } else {
+            guard scores == nil else { return nil }
+            self.file = file
+        }
+        md5 = Data(Insecure.MD5.hash(data: self.file)) // Xiaomi's file identifier
     }
 
     private func move(_ state: Step) {
@@ -103,9 +163,12 @@ final class TapTransfer {
             for entry in items.fields where entry.number == 1 {
                 guard let item = PBMessage(entry.bytes), let id = item.blobs[1] else { stop("4/0"); return nil }
                 if id == Data(selected.id.utf8) {
-                    if item.blobs[2] == Data(selected.title.utf8) { move(.present) }
-                    else { stop("ID · \(selected.id)") }
-                    return nil
+                    guard item.blobs[2] == Data(selected.title.utf8) else {
+                        stop("ID · \(selected.id)")
+                        return nil
+                    }
+                    if selected != .scores { move(.present); return nil }
+                    // Same Scores face, newer data. Use the normal install flow without deleting it.
                 }
             }
             var info = PBWriter()

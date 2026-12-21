@@ -7199,6 +7199,56 @@
         }
       }
     },
+    "Today's scores": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bugünün skorları"
+          }
+        }
+      }
+    },
+    "Send scores": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Skorları gönder"
+          }
+        }
+      }
+    },
+    "Select Freeband Scores on the band. The bottom line shows the date and time you sent the scores.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bileklikte Freeband Scores kadranını seç. En altta skorları gönderdiğin tarih ve saat yazar."
+          }
+        }
+      }
+    },
+    "No scores for today yet. Sync Freeband, then open this screen again.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bugün için henüz skor yok. Freeband’i eşitleyip bu ekranı tekrar aç."
+          }
+        }
+      }
+    },
+    "Send today’s scores to a separate watch face. Send again to refresh it. A dash means a score is missing. Weather stays unchanged.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bugünkü skorlar ayrı bir kadrana yazılır. Güncellemek için tekrar gönder. Eksik skor çizgiyle gösterilir. Hava durumu değişmez."
+          }
+        }
+      }
+    },
     "Sent from iPhone": {
       "localizations": {
         "tr": {

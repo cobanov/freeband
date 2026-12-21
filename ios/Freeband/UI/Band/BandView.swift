@@ -53,6 +53,7 @@ private struct BandPage: View {
     @EnvironmentObject private var router: AppRouter
     @State private var notifying = false
     @State private var showingTap = false
+    @State private var showingScores = false
     @State private var showingLiveFace = false
     @State private var presentedLiveTest = false
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
@@ -123,6 +124,11 @@ private struct BandPage: View {
                     }
                     .buttonStyle(.fbRow)
                     if band.hardwareModel == TapTransfer.model || band.model == "band10pro" {
+                        Button { showingScores = true } label: {
+                            ListRow(title: "Freeband Scores", value: String(localized: "Today's scores"),
+                                    systemImage: "circle.dotted.circle")
+                        }
+                        .buttonStyle(.fbRow)
                         Button { showingLiveFace = true } label: {
                             ListRow(title: "Freeband Live", value: String(localized: "Live test"),
                                     systemImage: "wave.3.right")
@@ -156,12 +162,18 @@ private struct BandPage: View {
         .refreshable { await model.syncAndWait(band) }
         .toolbar(.hidden, for: .navigationBar)
         .onAppear {
+            if !presentedLiveTest && ProcessInfo.processInfo.arguments.contains("-show-freeband-scores"),
+               band.hardwareModel == TapTransfer.model || band.model == "band10pro" {
+                presentedLiveTest = true
+                showingScores = true
+            }
             if !presentedLiveTest && ProcessInfo.processInfo.arguments.contains("-show-freeband-live"),
                band.hardwareModel == TapTransfer.model || band.model == "band10pro" {
                 presentedLiveTest = true
                 showingLiveFace = true
             }
         }
+        .sheet(isPresented: $showingScores) { ScoreFaceSheet(band: band) }
         .sheet(isPresented: $showingLiveFace) { TapSheet(band: band, face: .live) }
         .sheet(isPresented: $showingTap) { TapSheet(band: band) }
         .sheet(isPresented: $notifying) { NotifySheet(band: band) }
