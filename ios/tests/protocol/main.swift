@@ -181,8 +181,8 @@ let monitoring: [String: Any] = [
 ]
 
 // The band's state. batteryReply and basicState have the shape a Band 10 Pro sent (firmware 3.201.026).
-func batteryReply(_ state: UInt64?) -> PBMessage {
-    let battery = pb { $0.varint(1, 82); if let state { $0.varint(2, state) }; $0.message(3, pb { $0.varint(1, 3); $0.varint(2, 1_760_000_000) }) }
+func batteryReply(_ state: UInt64?, level: UInt64 = 82) -> PBMessage {
+    let battery = pb { $0.varint(1, level); if let state { $0.varint(2, state) }; $0.message(3, pb { $0.varint(1, 3); $0.varint(2, 1_760_000_000) }) }
     return PBMessage(pb { $0.varint(1, 2); $0.varint(2, 1); $0.message(4, pb { $0.message(2, pb { $0.message(1, battery) }) }) }.data)!
 }
 let basicState = pb { $0.varint(1, 2); $0.varint(2, 78); $0.message(4, pb { $0.message(48, pb { $0.varint(1, 1); $0.varint(2, 0); $0.varint(3, 0); $0.varint(4, 0) }) }) }.data
@@ -194,6 +194,7 @@ func stateText(_ s: MiAuth.DeviceStateChange?) -> String {
 }
 let bandState: [String: Any] = [
     "battery_charging": [batteryReply(2), batteryReply(1), batteryReply(3), batteryReply(nil)].map { MiAuth.batteryCharging($0).map { "\($0)" } ?? "nil" },
+    "battery_bounds": [0, 100, 101, 255].map { Int(MiAuth.batteryLevel(batteryReply(2, level: $0)) ?? 999) },
     "battery_level_with_state": MiAuth.batteryLevel(batteryReply(2)) ?? 0,
     "state_basic_not_read": stateText(MiAuth.deviceStateChange(PBMessage(basicState)!)),
     "state_pushed": stateText(MiAuth.deviceStateChange(PBMessage(pushedState)!)),

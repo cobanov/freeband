@@ -33,12 +33,12 @@ struct LiveSheet: View {
 
     private var points: [NightPoint] {
         let w = window
-        return samples.filter { $0.heartRate > 10 && w.contains($0.ts) }
+        return samples.filter { ValidRange.hr($0.heartRate) != nil && w.contains($0.ts) }
             .map { NightPoint(date: $0.ts, value: Double($0.heartRate)) }
     }
 
     private var bpm: Int? {
-        if live, let hr = link.stats?.heartRate, hr > 0 { return Int(hr) }
+        if live { return link.stats?.validPulse }
         return points.last.map { Int($0.value) }
     }
 

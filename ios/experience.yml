@@ -1,0 +1,24 @@
+include:
+  - project.yml
+targets:
+  ExperienceTests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources:
+      - tests/experience
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: YES
+        TEST_TARGET_NAME: Freeband
+        PRODUCT_BUNDLE_IDENTIFIER: dev.cobanov.freeband.experience
+    dependencies:
+      - target: Freeband
+schemes:
+  Experience:
+    build:
+      targets:
+        Freeband: all
+        ExperienceTests: [test]
+    test:
+      targets:
+        - ExperienceTests

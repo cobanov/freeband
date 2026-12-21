@@ -6928,6 +6928,1196 @@
           }
         }
       }
+    },
+    "Watch face": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kadran"
+          }
+        }
+      }
+    },
+    "Checking the model and firmware…": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Model ve sürüm kontrol ediliyor…"
+          }
+        }
+      }
+    },
+    "Checking installed faces…": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yüklü kadranlar kontrol ediliyor…"
+          }
+        }
+      }
+    },
+    "Waiting for the band…": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bilekliğin yanıtı bekleniyor…"
+          }
+        }
+      }
+    },
+    "Sending to the band…": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bilekliğe gönderiliyor…"
+          }
+        }
+      }
+    },
+    "Waiting for installation confirmation…": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bileklikten kurulum onayı bekleniyor…"
+          }
+        }
+      }
+    },
+    "The band confirmed installation.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bileklik kurulumu onayladı."
+          }
+        }
+      }
+    },
+    "Freeband Tap is already on the band.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Freeband Tap bileklikte zaten yüklü."
+          }
+        }
+      }
+    },
+    "Transfer stopped.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aktarım durdu."
+          }
+        }
+      }
+    },
+    "Couldn't start. Check the connection.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Başlatılamadı. Bağlantıyı kontrol et."
+          }
+        }
+      }
+    },
+    "Select Freeband Tap on your band and tap +1. The separate menu app is optional and lasts until a restart.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bileklikten Freeband Tap kadranını seç ve +1’e dokun. İstersen menüye de ekleyebilirsin. Menü uygulaması bileklik yeniden başlayana kadar çalışır."
+          }
+        }
+      }
+    },
+    "This adds a standalone counter as a watch face. Close AstroBox and Mi Fitness. Keep Freeband open and the band nearby.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Telefonsuz çalışan bir sayaç kadranı yükler. AstroBox ve Mi Fitness’ı kapat. Freeband açık, bileklik yakında olsun."
+          }
+        }
+      }
+    },
+    "Stop transfer": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aktarımı durdur"
+          }
+        }
+      }
+    },
+    "Install Freeband Tap": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Freeband Tap’i yükle"
+          }
+        }
+      }
+    },
+    "Live test": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Canlı test"
+          }
+        }
+      }
+    },
+    "The watch face is already installed.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kadran zaten yüklü."
+          }
+        }
+      }
+    },
+    "Install this second watch face, then select Freeband Live on your band. Keep Freeband open and close AstroBox.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "İkinci kadranı yükledikten sonra bileklikte Freeband Live’ı seç. Freeband açık kalsın, AstroBox’ı kapat."
+          }
+        }
+      }
+    },
+    "Install Freeband Live": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Freeband Live’ı yükle"
+          }
+        }
+      }
+    },
+    "Select Freeband Live on the band. Send 17 first, then 32 while the screen stays awake.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bileklikte Freeband Live’ı seç. Ekran açık kalırken önce 17, sonra 32 gönder."
+          }
+        }
+      }
+    },
+    "These samples replace the current weather on the band until the next weather sync.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Örnek değerler, sonraki hava durumu eşitlemesine kadar bileklikteki güncel hava durumunun yerini alır."
+          }
+        }
+      }
+    },
+    "No reply": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yanıt yok"
+          }
+        }
+      }
+    },
+    "Missing city list": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Şehir listesi alınamadı"
+          }
+        }
+      }
+    },
+    "No saved weather city": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kayıtlı hava durumu şehri yok"
+          }
+        }
+      }
+    },
+    "Checking weather cities…": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hava durumu şehirleri kontrol ediliyor…"
+          }
+        }
+      }
+    },
+    "Band received the packet": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Paket bilekliğe ulaştı"
+          }
+        }
+      }
+    },
+    "The first saved weather city will be used.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bileklikte kayıtlı ilk hava durumu şehri kullanılacak."
+          }
+        }
+      }
+    },
+    "Already installed? Start the test": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kadran zaten yüklüyse teste geç"
+          }
+        }
+      }
+    },
+    "Today's scores": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bugünün skorları"
+          }
+        }
+      }
+    },
+    "Send scores": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Skorları gönder"
+          }
+        }
+      }
+    },
+    "Select Freeband Scores on the band. The bottom line shows the date and time you sent the scores.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bileklikte Freeband Scores kadranını seç. En altta skorları gönderdiğin tarih ve saat yazar."
+          }
+        }
+      }
+    },
+    "No scores for today yet. Sync Freeband, then open this screen again.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bugün için henüz skor yok. Freeband’i eşitleyip bu ekranı tekrar aç."
+          }
+        }
+      }
+    },
+    "Send today’s scores to a separate watch face. Send again to refresh it. A dash means a score is missing. Weather stays unchanged.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bugünkü skorlar ayrı bir kadrana yazılır. Güncellemek için tekrar gönder. Eksik skor çizgiyle gösterilir. Hava durumu değişmez."
+          }
+        }
+      }
+    },
+    "Check incomplete": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kontrol tamamlanamadı"
+          }
+        }
+      }
+    },
+    "Checking app support…": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Uygulama desteği kontrol ediliyor…"
+          }
+        }
+      }
+    },
+    "App list received": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Uygulama listesi alındı"
+          }
+        }
+      }
+    },
+    "No reply from the app service": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Uygulama servisi yanıt vermedi"
+          }
+        }
+      }
+    },
+    "App service replied without a list": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Servis yanıt verdi, liste alınamadı"
+          }
+        }
+      }
+    },
+    "Watch faces": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kadranlar"
+          }
+        }
+      }
+    },
+    "App menu": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Uygulama menüsü"
+          }
+        }
+      }
+    },
+    "Connection checks": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bağlantı kontrolleri"
+          }
+        }
+      }
+    },
+    "Couldn't save the check result.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sonuç kaydedilemedi."
+          }
+        }
+      }
+    },
+    "Read only. No apps, watch faces or settings are changed.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yalnızca bilgi okunuyor. Uygulamalar, kadranlar ve ayarlar değişmez."
+          }
+        }
+      }
+    },
+    "Return to Freeband": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Freeband’e dön"
+          }
+        }
+      }
+    },
+    "No list": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Liste yok"
+          }
+        }
+      }
+    },
+    "Ready for an app transfer": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bileklik uygulama almaya hazır"
+          }
+        }
+      }
+    },
+    "Install service replied": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kurulum servisi yanıt verdi"
+          }
+        }
+      }
+    },
+    "Checking whether the band accepts Freeband Mini. No app file is transferred.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bilekliğin Freeband Mini’yi kabul edip etmediği kontrol ediliyor. Uygulama dosyası gönderilmiyor."
+          }
+        }
+      }
+    },
+    "Tap appears in the menu list": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tap menü listesinde görünüyor"
+          }
+        }
+      }
+    },
+    "No confirmed Tap entry": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tap kaydı doğrulanamadı"
+          }
+        }
+      }
+    },
+    "Waiting for the band to restart": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bilekliğin yeniden başlaması bekleniyor"
+          }
+        }
+      }
+    },
+    "Band disconnected": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bileklik bağlantısı kesildi"
+          }
+        }
+      }
+    },
+    "Stop waiting": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Beklemeyi durdur"
+          }
+        }
+      }
+    },
+    "Sent from iPhone": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iPhone’dan gönderildi"
+          }
+        }
+      }
+    },
+    "Band replied": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bileklik yanıt verdi"
+          }
+        }
+      }
+    },
+    "This tests a Freeband message. Other apps use iPhone notification sharing.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu düğme Freeband mesajını test eder. Diğer uygulamaların bildirimlerini iPhone paylaşır."
+          }
+        }
+      }
+    },
+    "The band confirmed receipt of the packet.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bileklik paketi aldığını doğruladı."
+          }
+        }
+      }
+    },
+    "Sent without confirmation. Check the band before retrying.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alındı onayı gelmedi. Tekrar denemeden önce bilekliği kontrol et."
+          }
+        }
+      }
+    },
+    "Could not start. Check the band connection and try again.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "İşlem başlatılamadı. Bileklik bağlantısını kontrol edip tekrar dene."
+          }
+        }
+      }
+    },
+    "Asking %@ to vibrate.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ için titreşim isteği gönderiliyor."
+          }
+        }
+      }
+    },
+    "Notification permissions": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bildirim izinleri"
+          }
+        }
+      }
+    },
+    "iPhone notifications": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iPhone bildirimleri"
+          }
+        }
+      }
+    },
+    "Freeband alerts": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Freeband uyarıları"
+          }
+        }
+      }
+    },
+    "Background refresh": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Arka planda yenileme"
+          }
+        }
+      }
+    },
+    "If some messages are missing, check Focus, the source app’s Notification Center setting and Do Not Disturb on the band.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bazı mesajlar gelmiyorsa Odak’ı, ilgili uygulamanın Bildirim Merkezi iznini ve bileklikte Rahatsız Etme modunu kontrol et."
+          }
+        }
+      }
+    },
+    "Allowed for Find Phone and the morning summary.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Telefonumu Bul ve sabah özeti için izin var."
+          }
+        }
+      }
+    },
+    "Limited permission. Review notification settings.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "İzin sınırlı. Bildirim ayarlarını kontrol et."
+          }
+        }
+      }
+    },
+    "Off. Tap to open iPhone settings.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kapalı. iPhone ayarlarını açmak için dokun."
+          }
+        }
+      }
+    },
+    "Tap to allow Find Phone and morning alerts.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Telefonumu Bul ve sabah özeti için izin vermek üzere dokun."
+          }
+        }
+      }
+    },
+    "Checking…": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kontrol ediliyor…"
+          }
+        }
+      }
+    },
+    "Low Power Mode can delay sync.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Düşük Güç Modu eşitlemeyi geciktirebilir."
+          }
+        }
+      }
+    },
+    "Available. iOS decides when to sync.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Açık. Eşitleme zamanını iOS belirler."
+          }
+        }
+      }
+    },
+    "Restricted. Check Settings → General → Background App Refresh.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kısıtlı. Ayarlar → Genel → Arka Planda Uygulama Yenile’yi kontrol et."
+          }
+        }
+      }
+    },
+    "iOS allows sharing with this band.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iOS bu bileklikle paylaşıma izin veriyor."
+          }
+        }
+      }
+    },
+    "Check Settings → Bluetooth → ⓘ → Share System Notifications.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ayarlar → Bluetooth → ⓘ → Sistem Bildirimlerini Paylaş seçeneğini kontrol et."
+          }
+        }
+      }
+    },
+    "Bluetooth is unavailable. Check iPhone settings.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bluetooth kullanılamıyor. iPhone ayarlarını kontrol et."
+          }
+        }
+      }
+    },
+    "No connected band to check. Sync and check Bluetooth sharing.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bileklik bağlı görünmüyor. Eşitle ve Bluetooth paylaşımını kontrol et."
+          }
+        }
+      }
+    },
+    "%lld of %lld days recorded": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld/%2$lld gün"
+          }
+        }
+      }
+    },
+    "Weekly points": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Haftalık ortalamalar"
+          }
+        }
+      }
+    },
+    "Request sharing": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Paylaşım izni iste"
+          }
+        }
+      }
+    },
+    "If no prompt appears, use the Bluetooth setting above.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "İzin penceresi açılmazsa yukarıdaki Bluetooth ayarını kullan."
+          }
+        }
+      }
+    },
+    "Allow the band to display notifications from other apps.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bileklik diğer uygulamaların bildirimlerini gösterebilir."
+          }
+        }
+      }
+    },
+    "Sync once to verify this band.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bilekliği doğrulamak için bir kez eşitle."
+          }
+        }
+      }
+    },
+    "Connection test": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bağlantı testi"
+          }
+        }
+      }
+    },
+    "Change since the previous day": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Önceki güne göre"
+          }
+        }
+      }
+    },
+    "Active minutes · %lld → %lld": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aktif dakika · %lld → %lld"
+          }
+        }
+      }
+    },
+    "Sleep duration limit": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Uyku süresi sınırı"
+          }
+        }
+      }
+    },
+    "Recovery rose by %lld points": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Toparlanma %lld puan arttı"
+          }
+        }
+      }
+    },
+    "Recovery fell by %lld points": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Toparlanma %lld puan düştü"
+          }
+        }
+      }
+    },
+    "No meaningful change in the recorded inputs.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ölçümlerin puana katkısı aynı kaldı."
+          }
+        }
+      }
+    },
+    "The available inputs changed. Their individual contributions can’t be compared.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "İki günde farklı ölçümler kullanıldığı için katkılar ayrı ayrı karşılaştırılamıyor."
+          }
+        }
+      }
+    },
+    "Day timeline": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Günün akışı"
+          }
+        }
+      }
+    },
+    "24 hours": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "24 saat"
+          }
+        }
+      }
+    },
+    "Largest effect · %@ %@ pts": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En büyük etki · %1$@ %2$@ puan"
+          }
+        }
+      }
+    },
+    "Contributions in score points. Totals can differ slightly due to rounding.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Katkılar puan olarak gösterilir. Yuvarlama nedeniyle toplam biraz farklı olabilir."
+          }
+        }
+      }
+    },
+    "Time asleep": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Uyku süresi"
+          }
+        }
+      }
+    },
+    "Percentages include all recorded stages, including awake time.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yüzdeler, uyanık geçirilen süre dahil kayıtlı tüm evreleri kapsar."
+          }
+        }
+      }
+    },
+    "Avg %@": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ort. %@"
+          }
+        }
+      }
+    },
+    "Explore sleep stages": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Uyku evreleri"
+          }
+        }
+      }
+    },
+    "No recorded stage here": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu aralıkta kayıt yok"
+          }
+        }
+      }
+    },
+    "Tap the graph or use the arrows": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Grafiğe dokun veya okları kullan"
+          }
+        }
+      }
+    },
+    "Clear selection": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Seçimi kaldır"
+          }
+        }
+      }
+    },
+    "Previous stage": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Önceki evre"
+          }
+        }
+      }
+    },
+    "Next stage": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sonraki evre"
+          }
+        }
+      }
+    },
+    "Previous period": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Önceki dönem"
+          }
+        }
+      }
+    },
+    "Earlier period": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bir dönem geri"
+          }
+        }
+      }
+    },
+    "Later period": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bir dönem ileri"
+          }
+        }
+      }
+    },
+    "Back to latest": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Son kayıtlara dön"
+          }
+        }
+      }
+    },
+    "Compare": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Karşılaştır"
+          }
+        }
+      }
+    },
+    "Zoom out": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Uzaklaştır"
+          }
+        }
+      }
+    },
+    "Zoom in": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yakınlaştır"
+          }
+        }
+      }
+    },
+    "Personal range · %@": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kişisel aralık · %@"
+          }
+        }
+      }
+    },
+    "%lld recorded nights before %@": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%2$@ öncesinde ölçülen %1$lld gece"
+          }
+        }
+      }
+    },
+    "Building your range · %lld/%lld nights": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aralığın hesaplanıyor · %lld/%lld gece"
+          }
+        }
+      }
+    },
+    "Nightly HRV": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gece HRV’si"
+          }
+        }
+      }
+    },
+    "Compare nights": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Geceleri karşılaştır"
+          }
+        }
+      }
+    },
+    "The shaded band uses up to 14 recorded nights in the preceding 60 days.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Renkli alan, önceki 60 gün içindeki son 14 geçerli geceye dayanır. En az 3 gece gerekir."
+          }
+        }
+      }
+    },
+    "Tap a point to inspect its value.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bir değeri incelemek için grafiğe dokun."
+          }
+        }
+      }
+    },
+    "Daily averages for the recorded days": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kayıt olan günlerin ortalamaları"
+          }
+        }
+      }
+    },
+    "Sleep includes naps in this summary. Strain and steps use completed days.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu özette uykuya şekerlemeler de dahil. Yük ve adım ortalamalarında yalnızca tamamlanan günler kullanılır."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

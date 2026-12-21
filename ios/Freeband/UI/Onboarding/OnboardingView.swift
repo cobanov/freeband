@@ -24,7 +24,7 @@ struct OnboardingView: View {
             }
             .transition(.fbFade)
         }
-        .animation(FBMotion.standard, value: step)
+        .fbStateAnimation(step)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .background(.canvas)
     }

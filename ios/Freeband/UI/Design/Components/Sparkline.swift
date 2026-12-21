@@ -6,6 +6,7 @@ import SwiftUI
 struct Sparkline: View {
     let values: [Double?]
     var color: Color = .textSecondary
+    var expands = false
 
     var body: some View {
         Canvas { context, size in
@@ -32,6 +33,10 @@ struct Sparkline: View {
             for (index, value) in values.enumerated() {
                 guard let value else { penDown = false; continue }
                 let p = point(index, value)
+                if !penDown, index + 1 < values.count, values[index + 1] == nil {
+                    // A one-day island between gaps would otherwise be invisible.
+                    context.fill(Path(ellipseIn: CGRect(x: p.x - 1.5, y: p.y - 1.5, width: 3, height: 3)), with: .color(color))
+                }
                 if penDown { path.addLine(to: p) } else { path.move(to: p) }
                 penDown = true
             }
@@ -43,7 +48,7 @@ struct Sparkline: View {
                              with: .color(color))
             }
         }
-        .frame(width: FBSize.sparklineWidth, height: FBSize.sparklineHeight)
+        .frame(width: expands ? nil : FBSize.sparklineWidth, height: expands ? 27 : FBSize.sparklineHeight)
         .accessibilityHidden(true)
     }
 }

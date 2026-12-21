@@ -52,6 +52,10 @@ private struct BandPage: View {
     @EnvironmentObject private var link: BandLink
     @EnvironmentObject private var router: AppRouter
     @State private var notifying = false
+    @State private var showingTap = false
+    @State private var showingScores = false
+    @State private var showingLiveFace = false
+    @State private var presentedLiveTest = false
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @AppStorage(AppModel.stayConnectedKey) private var stayConnected = false
 
@@ -116,9 +120,27 @@ private struct BandPage: View {
                     .buttonStyle(.fbRow)
                     NavigationLink(value: Route.bandOptions(band.id)) {
                         ListRow(title: String(localized: "Connection and data"),
+                                subtitle: String(localized: "Notification permissions"),
                                 value: stayConnected ? String(localized: "Stays connected") : nil, systemImage: "link")
                     }
                     .buttonStyle(.fbRow)
+                    if band.hardwareModel == TapTransfer.model || band.model == "band10pro" {
+                        Button { showingScores = true } label: {
+                            ListRow(title: "Freeband Scores", subtitle: String(localized: "Today's scores"),
+                                    systemImage: "circle.dotted.circle")
+                        }
+                        .buttonStyle(.fbRow)
+                        Button { showingLiveFace = true } label: {
+                            ListRow(title: "Freeband Live", value: String(localized: "Live test"),
+                                    systemImage: "wave.3.right")
+                        }
+                        .buttonStyle(.fbRow)
+                        Button { showingTap = true } label: {
+                            ListRow(title: "Freeband Tap", value: String(localized: "Watch face"),
+                                    systemImage: "hand.tap")
+                        }
+                        .buttonStyle(.fbRow)
+                    }
                     NavigationLink(value: Route.aboutBand(band.id)) {
                         ListRow(title: String(localized: "About this band"), value: band.firmware,
                                 systemImage: "info.circle", showsDivider: false)
@@ -135,11 +157,26 @@ private struct BandPage: View {
             }
             .padding(.horizontal, FBSpace.gutter)
             .padding(.bottom, FBSpace.xl)
-            .animation(FBMotion.standard, value: router.isFinding)
+            .fbStateAnimation(router.isFinding)
         }
         .fbScreen()
         .refreshable { await model.syncAndWait(band) }
         .toolbar(.hidden, for: .navigationBar)
+        .onAppear {
+            if !presentedLiveTest && ProcessInfo.processInfo.arguments.contains("-show-freeband-scores"),
+               band.hardwareModel == TapTransfer.model || band.model == "band10pro" {
+                presentedLiveTest = true
+                showingScores = true
+            }
+            if !presentedLiveTest && ProcessInfo.processInfo.arguments.contains("-show-freeband-live"),
+               band.hardwareModel == TapTransfer.model || band.model == "band10pro" {
+                presentedLiveTest = true
+                showingLiveFace = true
+            }
+        }
+        .sheet(isPresented: $showingScores) { ScoreFaceSheet(band: band) }
+        .sheet(isPresented: $showingLiveFace) { TapSheet(band: band, face: .live) }
+        .sheet(isPresented: $showingTap) { TapSheet(band: band) }
         .sheet(isPresented: $notifying) { NotifySheet(band: band) }
     }
 
@@ -169,7 +206,7 @@ private struct BandPage: View {
         let worn = BandPresentation.isMine(link, band) ? (link.deviceState?.worn ?? true) : true
         return BandRender.LiveState(time: now, battery: BandPresentation.battery(link, band),
                                     charging: BandPresentation.isCharging(link, band),
-                                    heartRate: live ? link.stats.map { Int($0.heartRate) }.flatMap { $0 > 0 ? $0 : nil } : nil,
+                                    heartRate: live ? link.stats?.validPulse : nil,
                                     worn: worn)
     }
 
@@ -190,7 +227,9 @@ struct NotifySheet: View {
     @Environment(\.dismiss) private var dismiss
     @State private var title = "Freeband"
     @State private var message = String(localized: "Hello wrist, it's your phone.")
+    @State private var attempted = false
     @State private var sent = false
+    @State private var sendToken: Int?
 
     private var busy: Bool { link.phase.isBusy }
 
@@ -211,12 +250,14 @@ struct NotifySheet: View {
                     .foregroundStyle(.textPrimary)
                     .fbCardBackground()
 
-                    if sent, link.bandID == band.id, link.phase != .idle {
+                    if attempted && !sent {
+                        Footnote(String(localized: "Could not start. Check the band connection and try again."))
+                    } else if sent, link.bandID == band.id, link.phase.isBusy ? link.sessionToken == sendToken : link.lastCompletedToken == sendToken {
                         Text(status)
                             .textStyle(.subhead)
                             .foregroundStyle(isFailure ? Color.textPrimary : Color.textSecondary)
                     }
-                    Footnote(String(localized: "Close Mi Fitness first. Freeband connects to the band for a moment and then lets go."))
+                    Footnote(String(localized: "This tests a Freeband message. Other apps use iPhone notification sharing."))
                 }
                 .padding(.horizontal, FBSpace.gutter)
                 .padding(.top, FBSpace.xs)
@@ -224,8 +265,9 @@ struct NotifySheet: View {
         }
         .fbPinnedPrimary(String(localized: "Send to band"),
                          isEnabled: !busy && !message.trimmingCharacters(in: .whitespaces).isEmpty) {
-            sent = true
-            model.notify(band, title: title, body: message)
+            attempted = true
+            sent = model.notify(band, title: title, body: message)
+            sendToken = link.sessionToken
         }
         .fbSheet(.action)
     }
@@ -237,7 +279,7 @@ struct NotifySheet: View {
 
     private var status: String {
         switch link.phase {
-        case .done: String(localized: "Sent to the band.")
+        case .done: String(localized: "The band confirmed receipt of the packet.")
         case .failed(let message): message
         default: link.phase.label
         }

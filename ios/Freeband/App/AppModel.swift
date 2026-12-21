@@ -12,6 +12,10 @@ import UserNotifications
 /// (the account server and web access were removed on 2026-11-14: nobody used them).
 @MainActor
 final class AppModel: ObservableObject {
+    @Published private(set) var checkingApps = ProcessInfo.processInfo.arguments.contains("-check-band-apps")
+        || ProcessInfo.processInfo.arguments.contains("-prepare-freeband-mini")
+        || ProcessInfo.processInfo.arguments.contains("-check-tap-menu")
+        || ProcessInfo.processInfo.arguments.contains("-observe-tap-restart")
     let link: BandLink
     let context: ModelContext
     let ingest: ActivityIngest
@@ -47,6 +51,8 @@ final class AppModel: ObservableObject {
 
     // Background sync state (methods in AppModel+Background.swift).
     var lastBackgroundSync = Date.distantPast
+    var summaryDelivery = SummaryDelivery()
+    var protectedRun: Int?
     var syncBackgroundTask = UIBackgroundTaskIdentifier.invalid
     var watchers: Set<AnyCancellable> = []
     /// Show sleep on the band (docs/SLEEP-WRITEBACK.md): once per night, after the sync that
@@ -98,10 +104,23 @@ final class AppModel: ObservableObject {
             // At launch, also when iOS relaunches the app in the background for the held session.
             // The log line marks a new process: what came before it in the log is gone.
             link.note("— app started")
+            if checkingApps { return }
             updateHold()
             watchHeldSession()
+            if ProcessInfo.processInfo.arguments.contains("-connection-review") {
+                Task { await self.captureConnectionReview() }
+            }
             Task { await self.launchMaintenance() }
         }
+    }
+
+    func leaveAppCheck() {
+        guard checkingApps, !link.phase.isBusy else { return }
+        checkingApps = false
+        guard !isDemo else { return }
+        updateHold()
+        watchHeldSession()
+        Task { await self.launchMaintenance() }
     }
 
     // MARK: band sessions
@@ -113,11 +132,14 @@ final class AppModel: ObservableObject {
                           keys: keys.map { BandKey(hex: $0).data })
     }
 
-    func start(_ band: Band, _ purpose: BandLink.Purpose) {
-        guard let target = target(for: band) else { return }
+    @discardableResult
+    func start(_ band: Band, _ purpose: BandLink.Purpose) -> Bool {
+        guard !isDemo, !link.phase.isBusy, purpose != .hold, !checkingApps || purpose == .appCheck,
+              let target = target(for: band) else { return false }
         sessionDrafts = []
         sessionIngest = IngestSummary()
         link.start(target, purpose: purpose)
+        return true
     }
 
     func stop() { link.stop() }
@@ -125,15 +147,26 @@ final class AppModel: ObservableObject {
     private var notificationID: UInt32 = UInt32(Date().timeIntervalSince1970) % 100_000
 
     /// Shows a notification on the band.
-    func notify(_ band: Band, title: String, body: String) {
+    /// An intent can arrive while foreground activation starts a sync. Wait briefly for it,
+    /// then report contention instead of discarding a command or queuing private text on disk.
+    func waitForShortcut() async -> Bool {
+        for _ in 0..<48 {
+            guard link.phase.isBusy && !Task.isCancelled else { break }
+            do { try await Task.sleep(for: .milliseconds(250)) } catch { return false }
+        }
+        return SessionPolicy.shortcutReady(busy: link.phase.isBusy, checking: checkingApps, cancelled: Task.isCancelled)
+    }
+
+    func notify(_ band: Band, title: String, body: String) -> Bool {
         notificationID &+= 1
-        start(band, .send([MiAuth.notificationCommand(id: notificationID, appName: "Freeband", title: title, body: body)]))
+        return start(band, .notification(MiAuth.notificationCommand(id: notificationID, appName: "Freeband", title: title, body: body)))
     }
 
     /// Starts or stops the band vibrating so it can be found; nothing for a band that ignores it.
-    func findBand(_ band: Band, start vibrating: Bool) {
-        guard band.supportsFind else { return }
-        start(band, .send([MiAuth.findBandCommand(start: vibrating)]))
+    @discardableResult
+    func findBand(_ band: Band, start vibrating: Bool) -> Bool {
+        guard band.supportsFind else { return false }
+        return start(band, .send([MiAuth.findBandCommand(start: vibrating)]))
     }
 
     // MARK: health monitoring settings (docs/CAPABILITIES.md §9)
@@ -216,6 +249,7 @@ final class AppModel: ObservableObject {
 
     /// Holds a session with the selected band while Stay connected is on; lets go otherwise.
     func updateHold() {
+        guard !checkingApps else { return }
         guard !isDemo, UserDefaults.standard.bool(forKey: Self.stayConnectedKey) else {
             link.hold(nil)
             return
@@ -244,11 +278,13 @@ final class AppModel: ObservableObject {
         scheduleBackgroundRefresh()
         // A sync, a check or a command finishes in the background; only Live is cut short.
         if link.phase.isBusy, link.phase != .live {
-            Task { await self.finishInBackground() }
-        } else {
-            stop()
+            let token = link.sessionToken
+            Task { await self.finishInBackground(token) }
+            return
         }
+        stop()
         guard !isDemo, UserDefaults.standard.bool(forKey: Self.stayConnectedKey) else { return }
+        guard link.holdState != .connected else { return }
         endBackgroundTask()
         backgroundTask = UIApplication.shared.beginBackgroundTask(withName: "Stay connected") { [weak self] in
             self?.endBackgroundTask()
@@ -326,10 +362,8 @@ final class AppModel: ObservableObject {
 
     /// For pull to refresh: starts a sync and returns when the session has ended.
     func syncAndWait(_ band: Band) async {
-        guard !link.phase.isBusy else { return }
-        start(band, .sync)
-        try? await Task.sleep(for: .milliseconds(300))
-        while link.phase.isBusy { try? await Task.sleep(for: .milliseconds(300)) }
+        guard start(band, .sync) else { return }
+        await waitForSession(link.sessionToken)
     }
 
     private func record(_ id: UUID, _ draft: SampleDraft) {
@@ -342,6 +376,7 @@ final class AppModel: ObservableObject {
     /// `lastSyncAt` moves only on a complete session. Files that arrived are parsed whatever the
     /// outcome; webhooks get `sync.completed` or `sync.partial`, nothing on failure.
     private func sessionEnded(_ id: UUID, _ outcome: BandLink.Outcome) {
+        if link.purpose == .appCheck { return }
         if let sent = sleepWriteBack, sent.bandID == id {
             sleepWriteBack = nil
             if outcome == .complete { UserDefaults.standard.set(sent.wake, forKey: "sleepToBandWake.\(id.uuidString)") }
@@ -355,14 +390,17 @@ final class AppModel: ObservableObject {
             band.lastSyncAt = Date()
             try? context.save()
         }
+        let completedSync = link.purpose == .sync && outcome == .complete
         let device = Payload.Device(band)
         Task {
             await waitForIngest()
             let parsed = sessionIngest
             sessionIngest = IngestSummary()
             runPendingRollups()
-            notifyMorningSummary(id)
-            writeBackSleep(id)
+            if completedSync {
+                writeBackSleep(id)
+                await notifyMorningSummary(id)
+            }
             if !parsed.isEmpty {
                 setCalibration(makeReport(parsed, bandID: id, outcome: outcome.label))
             }

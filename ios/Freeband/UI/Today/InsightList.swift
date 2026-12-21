@@ -43,7 +43,8 @@ struct InsightList: View {
 extension Insight {
     var metric: TrendMetric {
         switch kind {
-        case .restingHRHigh, .restingHRLowest, .hrvLow: .restingHeartRate
+        case .hrvLow: .hrv
+        case .restingHRHigh, .restingHRLowest: .restingHeartRate
         case .sleepDebt, .sleepShifted: .sleepHours
         case .loadWithoutRecovery: .recovery
         }

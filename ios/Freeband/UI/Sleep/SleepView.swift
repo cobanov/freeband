@@ -35,6 +35,7 @@ struct SleepNightScreen: View {
     let initialDay: DayKey?
 
     @State private var selected: DayKey?
+    @Environment(\.dynamicTypeSize) private var type
     @ScaledMetric(relativeTo: .body) private var chevronSize: CGFloat = 17
 
     private var nights: [DayKey] { history.nights }
@@ -82,51 +83,49 @@ struct SleepNightScreen: View {
                 pager("chevron.right", String(localized: "Next night"), enabled: index < nights.count - 1) { step(1) }
             }
         }
-        let asleep = metrics?.totalSleepMinutes ?? Double(night.totalSleepMinutes ?? 0)
-        NavigationLink(value: Route.score(.sleep, day: day.index)) {
-            Card(padding: FBSpace.m) {
-                HStack(alignment: .center, spacing: FBSpace.m) {
-                    ScoreArc(kind: .sleep, value: history.score(.sleep, day), style: .hero)
-                    VStack(alignment: .leading, spacing: FBSpace.xs) {
-                        VStack(alignment: .leading, spacing: 0) {
-                            Text(FBFormat.duration(minutes: asleep))
-                                .textStyle(.figureM)
-                                .foregroundStyle(.textPrimary)
-                                .accessibilityLabel(Text("Slept \(FBFormat.duration(minutes: asleep))"))
+        let measured = metrics?.totalSleepMinutes ?? night.totalSleepMinutes.map(Double.init)
+        let asleep = measured ?? 0
+        let hr = night.heartRatePoints
+        let segments = night.hypnogramSegments
+        let layout = type >= .xLarge ? AnyLayout(VStackLayout(alignment: .leading, spacing: FBSpace.s))
+            : AnyLayout(HStackLayout(spacing: FBSpace.s))
+        Card {
+            VStack(alignment: .leading, spacing: FBSpace.m) {
+                NavigationLink(value: Route.score(.sleep, day: day.index)) {
+                    layout {
+                        VStack(alignment: .leading, spacing: FBSpace.xxs) {
+                            Text("Time asleep").textStyle(.subhead).foregroundStyle(.textSecondary)
+                            Text(measured.map { FBFormat.duration(minutes: $0) } ?? "–")
+                                .textStyle(.figureM).foregroundStyle(.textPrimary)
+                                .lineLimit(type.isAccessibilitySize ? nil : 1).minimumScaleFactor(0.75)
                             Text(spanLine(night: night, metrics: metrics))
-                                .textStyle(.subhead)
-                                .foregroundStyle(.textSecondary)
+                                .textStyle(.subhead).foregroundStyle(.textSecondary)
                                 .fixedSize(horizontal: false, vertical: true)
-                        }
-                        VStack(spacing: FBSpace.xxs) {
-                            FactRow(String(localized: "Deep", comment: "Sleep stage"), night.deepMinutes.map { FBFormat.duration(minutes: Double($0)) })
-                            FactRow(String(localized: "REM", comment: "Sleep stage"), night.remMinutes.map { FBFormat.duration(minutes: Double($0)) })
-                        }
-                    }
+                        }.frame(maxWidth: .infinity, alignment: .leading)
+                        ScoreArc(kind: .sleep, value: history.score(.sleep, day), style: .home, dashboardSize: 84)
+                    }.contentShape(Rectangle())
+                }.buttonStyle(.plain)
+                if !segments.isEmpty {
+                    Divider()
+                    Hypnogram(segments: segments, pulse: hr).id(day)
+                } else {
+                    Footnote(String(localized: "No stages for this night."))
                 }
             }
         }
-        .buttonStyle(.plain)
         let need = Double(Profile.load().sleepNeed)
         let napMinutes = history.napMinutes(day)
         if let metrics {
             NightReviewCard(notes: Analysis.nightNotes(metrics, napMinutes: napMinutes, sleepNeedMinutes: need), napped: napMinutes > 0)
         }
-        VStack(alignment: .leading, spacing: FBSpace.xs) {
-            SectionHeader(title: String(localized: "Sleep need"))
-            SleepNeedCard(slept: asleep, naps: napMinutes, need: need,
-                          debt: Analysis.sleepDebt(slept: lastNights(day), sleepNeedMinutes: need))
-        }
-        .id("need")
-        let segments = night.hypnogramSegments
-        if !segments.isEmpty {
+        if measured != nil {
             VStack(alignment: .leading, spacing: FBSpace.xs) {
-                SectionHeader(title: String(localized: "Stages"))
-                Card { Hypnogram(segments: segments) }
+                SectionHeader(title: String(localized: "Sleep need"))
+                SleepNeedCard(slept: asleep, naps: napMinutes, need: need,
+                              debt: Analysis.sleepDebt(slept: lastNights(day), sleepNeedMinutes: need))
             }
+            .id("need")
         }
-
-        let hr = night.heartRatePoints
         if hr.count > 1 {
             let values = hr.map(\.value)
             let minimum = metrics?.hrMinimum ?? values.min() ?? 0
@@ -138,8 +137,21 @@ struct SleepNightScreen: View {
             }
         }
 
-        NightHRVSection(night: night, value: result?.hrv?.rmssd)
-            .id("hrv")
+        VStack(alignment: .leading, spacing: FBSpace.xs) {
+            NightHRVSection(night: night, value: result?.hrv?.rmssd)
+            let earlier = (1...Baseline.lookbackDays).compactMap { history.score(day.adding(days: -$0))?.hrv }
+            if !earlier.isEmpty || history.score(day)?.hrv != nil {
+                let ref = Analysis.range(history.score(day)?.hrv, previous: earlier, floor: .hrv, bounds: 0...Double.greatestFiniteMagnitude)
+                NavigationLink(value: Route.trend(.hrv, day: day.index)) {
+                    Card {
+                        VStack(alignment: .leading, spacing: FBSpace.xs) {
+                            SectionHeader(title: String(localized: "Nightly HRV"), trailing: String(localized: "Compare nights"))
+                            ReferenceLegend(reference: ref, date: day.date)
+                        }
+                    }
+                }.buttonStyle(.plain)
+            }
+        }.id("hrv")
 
         let spo2 = night.spo2Points
         if spo2.count > 1 {

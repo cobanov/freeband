@@ -97,14 +97,15 @@ final class HealthHistory {
 
     func value(_ metric: TrendMetric, on day: DayKey) -> Double? {
         switch metric {
+        case .hrv: score(day)?.hrv
         case .recovery: score(.recovery, day)
         case .sleepScore: score(.sleep, day)
         case .strain: score(.strain, day)
         case .sleepHours: sleepMinutes(day).map { $0 / 60 }
-        case .restingHeartRate: score(day)?.rhr ?? summary(day)?.hrResting.map(Double.init)
+        case .restingHeartRate: score(day)?.rhr ?? ValidRange.hr(summary(day)?.hrResting).map(Double.init)
         case .steps: summary(day)?.steps.map(Double.init)
-        case .bloodOxygen: result(day)?.spo2?.average ?? summary(day)?.spo2Avg.map(Double.init)
-        case .stress: result(day)?.stress?.average ?? summary(day)?.stressAvg.map(Double.init)
+        case .bloodOxygen: result(day)?.spo2?.average ?? ValidRange.spo2(summary(day)?.spo2Avg).map(Double.init)
+        case .stress: result(day)?.stress?.average ?? ValidRange.stress(summary(day)?.stressAvg).map(Double.init)
         case .activeMinutes: activeMinutes(day).map(Double.init)
         }
     }
@@ -193,7 +194,7 @@ extension HealthHistory {
     /// A day is over when a later day has data.
     func settledRestingHR(_ d: DayKey) -> Double? {
         Analysis.settledRestingHR(scored: score(d)?.rhr, fromSleep: score(d)?.rhrSource == "sleep",
-                                  bandValue: summary(d)?.hrResting.map(Double.init), dayIsOver: d.index < (lastDay?.index ?? d.index))
+                                  bandValue: ValidRange.hr(summary(d)?.hrResting).map(Double.init), dayIsOver: d.index < (lastDay?.index ?? d.index))
     }
 
     /// A metric's value as trends and baselines read it: `value`, except that an unfinished

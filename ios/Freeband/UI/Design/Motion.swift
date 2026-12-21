@@ -31,7 +31,16 @@ enum FBMotion {
 
 extension AnyTransition {
     /// Context cards and other conditional content fade; they never slide or scale.
-    static var fbFade: AnyTransition { .opacity.animation(FBMotion.standard) }
+    static var fbFade: AnyTransition { .opacity }
+}
+
+private struct FBStateMotion<Value: Equatable>: ViewModifier {
+    let value: Value
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    func body(content: Content) -> some View {
+        content.animation(reduceMotion ? nil : FBMotion.standard, value: value)
+    }
 }
 
 private struct FBNumericTransition: ViewModifier {
@@ -46,7 +55,7 @@ private struct FBNumericTransition: ViewModifier {
 extension View {
     /// Animates a state change with the standard curve. Use it for colour changes only.
     func fbStateAnimation<V: Equatable>(_ value: V) -> some View {
-        animation(FBMotion.standard, value: value)
+        modifier(FBStateMotion(value: value))
     }
 
     /// Numbers roll to their new value (`.numericText`), or swap in place under Reduce Motion.

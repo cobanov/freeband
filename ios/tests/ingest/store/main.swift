@@ -350,6 +350,13 @@ func run() async {
 
 Task { @MainActor in
     await run()
+    group = "live samples"
+    for (raw, expected) in [(0, 0), (11, 0), (29, 0), (30, 30), (79, 79), (220, 220), (221, 0), (255, 0)] {
+        let packet = MiAuth.LiveStats(steps: 950, calories: 40, heartRate: UInt64(raw), standingHours: 3)
+        let sample = SampleDraft.live(packet)
+        equal("pulse \(raw)", sample.heartRate, expected)
+        equal("steps survive pulse filter \(raw)", sample.steps, 950)
+    }
     print("\(passed) passed, \(failed) failed")
     exit(failed == 0 ? 0 : 1)
 }

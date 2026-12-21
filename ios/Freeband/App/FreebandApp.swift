@@ -51,7 +51,9 @@ struct RootView: View {
 
     var body: some View {
         Group {
-            if (onboarded || session.isDemo) && !showsOnboarding {
+            if model.checkingApps {
+                AppSupportView()
+            } else if (onboarded || session.isDemo) && !showsOnboarding {
                 VStack(spacing: 0) {
                     if session.isDemo { DemoBanner() }
                     TabView(selection: $router.tab) {
@@ -85,7 +87,7 @@ struct RootView: View {
         .onChange(of: scenePhase) { _, phase in
             // Live mode keeps the band measuring; never leave it running in the background.
             if phase == .background { model.enterBackground() }
-            if phase == .active {
+            if phase == .active && !model.checkingApps {
                 model.refreshSharedLocation()
                 autoSync()
                 // A held session waiting out a retry opens now (after the sync, if one started).
@@ -93,7 +95,7 @@ struct RootView: View {
             }
         }
         .onChange(of: link.bluetooth) { _, state in
-            if state == .poweredOn { autoSync() }
+            if state == .poweredOn, scenePhase == .active { autoSync() }
         }
         .onChange(of: selectedBand) { model.updateHold() }
         .onChange(of: bands.count) { model.updateHold() }
@@ -107,10 +109,11 @@ struct RootView: View {
         .onChange(of: onboarded) { _, done in
             if !done { showsOnboarding = false }
         }
-        .task(id: bands.count) {
+        .task(id: scenePhase == .active && !model.checkingApps && !session.isDemo ? bands.map(\.id) : []) {
+            guard scenePhase == .active, !model.checkingApps, !session.isDemo, !bands.isEmpty else { return }
             while !Task.isCancelled {
                 link.refreshNearby(bands.map { ($0.id, $0.macSuffix) })
-                try? await Task.sleep(for: .seconds(10))
+                try? await Task.sleep(for: .seconds(15), tolerance: .seconds(2))
             }
         }
         .onAppear(perform: applyDebugScreen)
@@ -121,11 +124,14 @@ struct RootView: View {
         #if DEBUG
         if DemoData.variant(ProcessInfo.processInfo.arguments) != nil { return }
         #endif
-        guard !session.isDemo else { return }
+        guard !model.checkingApps, !session.isDemo else { return }
         model.autoSyncIfNeeded(band, onboarded: onboarded)
     }
 
     private func applyDebugScreen() {
+        // A developer launch can show the experiment, but cannot initiate any transfer.
+        if ProcessInfo.processInfo.arguments.contains("-show-freeband-live")
+            || ProcessInfo.processInfo.arguments.contains("-show-freeband-scores") { router.tab = .band; return }
         #if DEBUG
         guard let screen = DebugScreen.current else { return }
         let today = DayKey.current(model.today).index + DebugScreen.dayOffset
@@ -134,9 +140,13 @@ struct RootView: View {
         case .sleep: router.tab = .sleep
         case .trends: router.tab = .trends
         case .band: router.tab = .band
+        case .hrv: router.tab = .trends; router.trendsPath = [.trend(.hrv, day: today)]
         case .scoreRecovery: router.tab = .today; router.todayPath = [.score(.recovery, day: today)]
         case .scoreSleep: router.tab = .today; router.todayPath = [.score(.sleep, day: today)]
         case .scoreStrain: router.tab = .today; router.todayPath = [.score(.strain, day: today)]
+        case .connection:
+            router.tab = .band
+            if let band { router.bandPath = [.bandOptions(band.id)] }
         case .settings: router.tab = .band; router.bandPath = [.settings]
         case .onboarding: showsOnboarding = true
         case .live: router.tab = .today; router.showsLive = true
@@ -147,7 +157,8 @@ struct RootView: View {
 
 /// DEBUG `-freeband-screen <name>` jumps to a screen for screenshots.
 enum DebugScreen: String {
-    case today, sleep, trends, band, settings, onboarding, live
+    case today, sleep, trends, band, settings, onboarding, live, connection
+    case hrv
     case scoreRecovery = "score-recovery"
     case scoreSleep = "score-sleep"
     case scoreStrain = "score-strain"

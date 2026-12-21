@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Tesla-style segments: surface track (r4), selected segment on raised with primary text,
+/// A faint track with the selected segment in the primary action colours,
 /// others in secondary text. 36pt visual inside a 44pt hit area; changes are colour only.
 /// VoiceOver sees a standard segmented `Picker`. When the labels do not fit (large text) it
 /// becomes a `Menu`.
@@ -47,10 +47,10 @@ struct SegmentedPicker<Value: Hashable>: View {
                         .textStyle(.button)
                         .lineLimit(1)
                         .fixedSize()
-                        .foregroundStyle(selected ? Color.textPrimary : Color.textSecondary)
+                        .foregroundStyle(selected ? Color.onAction : Color.textSecondary)
                         .padding(.horizontal, fillsWidth ? 12 : 10)
                         .frame(maxWidth: fillsWidth ? .infinity : nil, minHeight: FBSize.segment)
-                        .background(selected ? Color.raised : Color.clear,
+                        .background(selected ? Color.action : Color.clear,
                                     in: RoundedRectangle(cornerRadius: FBRadius.control - 1))
                         .padding(2)
                         .frame(minHeight: FBSize.minTarget)
@@ -62,7 +62,7 @@ struct SegmentedPicker<Value: Hashable>: View {
         .padding(.horizontal, 2)
         .background(
             RoundedRectangle(cornerRadius: FBRadius.control)
-                .fill(.surface)
+                .fill(Color.textPrimary.opacity(0.055))
                 .frame(height: FBSize.segment + 4)
         )
         .fbStateAnimation(selection)

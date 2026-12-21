@@ -378,7 +378,8 @@ enum MiAuth {
 
     /// Command.system(4).power(2).battery(1).level(1)
     static func batteryLevel(_ command: PBMessage) -> UInt64? {
-        command.message(4)?.message(2)?.message(1)?.varints[1]
+        guard let level = command.message(4)?.message(2)?.message(1)?.varints[1], level <= 100 else { return nil }
+        return level
     }
 
     /// Whether the band is on its charger, from the same reply: battery(1).state(2), 1 charging,
@@ -409,7 +410,8 @@ extension MiAuth {
     /// Fields 3 (`distance`) and 5 (`intensity` in AstroBox's BasicData) are not read; 5 is not
     /// the band's Moving minutes (it read 7 while the band showed 49, docs/CAPABILITIES.md 9.7).
     static func liveStats(_ command: PBMessage) -> LiveStats? {
-        guard let stats = command.message(10)?.message(39) else { return nil }
+        guard let stats = command.message(10)?.message(39),
+              [1, 2, 6].allSatisfy({ Int(exactly: stats.varints[$0] ?? 0) != nil }) else { return nil }
         return LiveStats(steps: stats.varints[1] ?? 0, calories: stats.varints[2] ?? 0,
                          heartRate: stats.varints[4] ?? 0, standingHours: stats.varints[6] ?? 0)
     }
