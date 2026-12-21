@@ -19,3 +19,13 @@
 [CODE] Gadgetbridge's XiaomiWeatherService.java:69-78,178-198,289-298,420-495,584-605 and wear_weather.proto:6-20,45-48,86-94 describe 10/5 (get), 10/7 (add) and 10/0 (current). The reference prepares a location before sending current conditions. The response to 10/5 has field 12 → 4 → repeated 1, each with UTF-8 key 1 and name 2. Read the first entry preserving order. Reuse the key and name in memory for this session only. Do not log the location, request GPS, reorder or delete entries. The absence of a location list on an error, timeout or malformed reply does not establish that the list is empty.
 
 [UNVERIFIED] Check the list before 10/0 and report the preparation stage separately from the send and reply. Verify in the system Weather app and on the face. A 10/0 response may never be sent by some bands. Even a positive response cannot prove the screen changed.
+
+## Verified device result · 2026-12-21
+
+[MEASURED] Freeband 0.5.3 (124), commit 30945af, running on the owner's iPhone with a global Xiaomi Smart Band 10 Pro M2552B1 on 3.201.026. The same Freeband Live face installed using build 123 remained on the band. On the first tap the phone showed the packet receipt and the owner saw the reading on the face. With the face still visible, the second tap changed both values immediately from 17 °C and 43% to 32 °C and 68%. No change of face or wake cycle was required. The observation is from the owner, no timing was instrumented.
+
+[CODE] Build 124 first asks for the saved weather list (10/5) and uses the first key and name in the current conditions command (10/0). No new city, list change, location permission or forecast write. An empty, unsupported or missing list stops the operation. The transport ACK is reported separately from a 10/0 application reply. The owner confirmed the visible result independently. This test leaves synthetic weather in place until a real weather update.
+
+[UNVERIFIED] We have not tested arbitrary text, phone messages to the menu app, persistence of the Live face after a reboot, display updates while asleep, continuous background operation, or other models. The restart test was on the Tap face and its optional native menu app.
+
+To repeat the packet tests from ios/tests/live, run `swiftc ../../Freeband/Band/MiProtocol.swift ../../Freeband/Band/TapTransfer.swift ../../Freeband/Band/LiveSample.swift main.swift -o /tmp/freeband-live-test && /tmp/freeband-live-test | python3 check.py`. For the physical test open Band → Freeband Live, install the face once or choose the already installed option. Keep the face awake, send 17, then 32. Check both readings on the band.
