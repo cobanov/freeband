@@ -82,8 +82,10 @@ final class TapTransfer {
     static let digest = "71b7653e57dbd408abc9e066297eeba0d08c28246d92c2be2f0a90dc06865e2c"
     private(set) var step = Step.checking
     private(set) var revision = 0
-    private let file: Data
-    private let md5: Data
+    private var file: Data
+    private var md5: Data
+    private let lastScoreVersion: UInt64
+    private(set) var scoreVersion: UInt64?
     private var hint: UInt64 = 0
     private var bytes = Data()
     private(set) var slice = 0
@@ -96,7 +98,9 @@ final class TapTransfer {
 
     let selected: TrialFace
 
-    init?(_ file: Data, selected: TrialFace = .tap, scores: ScoreSnapshot? = nil) {
+    init?(_ file: Data, selected: TrialFace = .tap, scores: ScoreSnapshot? = nil,
+          lastScoreVersion: UInt64 = 0) {
+        self.lastScoreVersion = lastScoreVersion
         self.selected = selected
         guard file.count == selected.expectedSize,
               SHA256.hash(data: file).map({String(format: "%02x", $0)}).joined() == selected.digest,
@@ -160,6 +164,7 @@ final class TapTransfer {
             return list.data
         case (.listing,4,0):
             guard let raw = face?.blobs[1], let items = PBFields(raw) else { stop("4/0"); return nil }
+            var installed: UInt64 = 0
             for entry in items.fields where entry.number == 1 {
                 guard let item = PBMessage(entry.bytes), let id = item.blobs[1] else { stop("4/0"); return nil }
                 if id == Data(selected.id.utf8) {
@@ -168,8 +173,18 @@ final class TapTransfer {
                         return nil
                     }
                     if selected != .scores { move(.present); return nil }
-                    // Same Scores face, newer data. Use the normal install flow without deleting it.
+                    installed = max(installed, item.varints[5] ?? 0)
                 }
+            }
+            // The band compares the prepare request, but remembers the version from the file.
+            // Change both before calculating the final transport identifier.
+            if selected == .scores {
+                let high = max(0x01_00_00, installed, lastScoreVersion)
+                guard high < UInt32.max else { stop("Version"); return nil }
+                let version = high + 1
+                withUnsafeBytes(of: UInt32(version).littleEndian) { file.replaceSubrange(4..<8, with: $0) }
+                scoreVersion = version
+                md5 = Data(Insecure.MD5.hash(data: file))
             }
             var info = PBWriter()
             info.string(1,selected.id)

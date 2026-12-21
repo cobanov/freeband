@@ -9,3 +9,11 @@
 [CODE] The upstream [installation guide](https://github.com/hassan-xsf/band-face-pack/blob/main/INSTALL.md) and [build script](https://github.com/hassan-xsf/band-face-pack/blob/main/build_face.ps1) describe reusing an ID for replacement. Allow replacement only for Scores, only when both ID and title match. Never delete a face to make room. Live and Tap keep their existing skip-on-match behavior.
 
 [UNVERIFIED] Verify on wrist that the numbers match Today, the clock advances and the timestamp shows the last manual send. Repeat once with a later timestamp to verify replacement on this firmware. A transfer ACK alone is insufficient.
+
+## Repeat send · version handling
+
+[MEASURED] Build 126 installed successfully. The owner confirmed both scores matched the iPhone and the clock was visible. A repeat send to the installed Scores face stopped at 4/4 with status 5. The template had version 0 and the old prepare request reused it.
+
+[CODE] [wear_common.proto:17-24](https://github.com/AstralSightStudios/AstroBox-NG-Module-Pb/blob/03a9201/protos/xiaomi/wear_common.proto#L17-L24) names status 5 DOWNGRADE. In wear_watch_face.proto:83-88,122-125 the installed version is field 5 and the new prepare version is field 3. AstroBox-NG-Module-Core 4bb246d, components/install.rs:610-625 and resutils.rs:178-203 describe strictly increasing version codes and a little-endian UInt32 at file bytes 4..<8. The original synthetic repeat tests checked only a nominal success response. They failed to simulate the version rule.
+
+[CODE] Pick a revision above the listed Scores version and a local high-water mark, even when the list omits field 5. Store only this counter. Match the file header and prepare request exactly, then use the final file for the mass identifier and envelope. Fail on overflow. Keep the original template pin and collision checks. Other faces retain their bundled version.

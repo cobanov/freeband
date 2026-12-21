@@ -10,10 +10,10 @@ func reply(_ type: UInt64, _ sub: UInt64, _ field: Int, _ payload: PBWriter) -> 
 }
 let identity = pb { $0.string(2,"3.201.026"); $0.string(4,"M2552B1") }
 let probe = reply(2,2,4,pb { $0.message(3,identity) })
-func listed(_ name: String?) -> PBMessage {
+func listed(_ name: String?, version: UInt64? = nil) -> PBMessage {
     var listing = PBWriter()
     listing.message(1, pb { $0.string(1,"167287612"); $0.string(2,"Freeband Tap") })
-    if let name { listing.message(1,pb { $0.bytes(1,id); $0.string(2,name); $0.varint(3,1) }) }
+    if let name { listing.message(1,pb { $0.bytes(1,id); $0.string(2,name); $0.varint(3,1); if let version { $0.varint(5,version) } }) }
     return reply(4,0,6,pb { $0.message(1,listing) })
 }
 func snapshot(_ r: Int?, _ s: Int?) -> ScoreSnapshot? {
@@ -29,10 +29,21 @@ let collision = TapTransfer(template, selected: .scores, scores: test)!
 _ = collision.accept(probe)
 precondition(collision.accept(listed("Unrelated")) == nil)
 guard case .stopped = collision.step else { fatalError("must stop on collision") }
+let overflow = TapTransfer(template, selected: .scores, scores: test)!
+_ = overflow.accept(probe)
+precondition(overflow.accept(listed("Freeband Scores", version: UInt64(UInt32.max))) == nil)
+precondition(overflow.step == .stopped("Version"))
+let listedRevisions: [UInt64?] = [nil, 0x02030F, nil, 0]
+let expected: [UInt64] = [0x010001, 0x020310, 0x020311, 0x020312]
+var last: UInt64 = 0
 for (i, data) in [test, snapshot(100,0)!, snapshot(nil,100)!, snapshot(7,nil)!].enumerated() {
-    let t = TapTransfer(template, selected: .scores, scores: data)!
+    let t = TapTransfer(template, selected: .scores, scores: data, lastScoreVersion: last)!
     precondition(t.accept(probe) != nil)
-    let offer = t.accept(listed(i == 0 ? nil : "Freeband Scores"))!
+    let offer = t.accept(listed(i == 0 ? nil : "Freeband Scores", version: listedRevisions[i]))!
+    let version = PBMessage(offer)!.message(6)!.message(6)!.varints[3]!
+    precondition(version == expected[i] && version == t.scoreVersion)
+    precondition(version > last && version > (listedRevisions[i] ?? 0))
+    last = version
     precondition(PBMessage(offer)?.message(6)?.message(6)?.blobs[1] == id)
     let prep = t.accept(reply(4,4,6,pb { $0.varint(5,0) }))!
     let md5 = PBMessage(prep)!.message(24)!.message(1)!.blobs[2]!

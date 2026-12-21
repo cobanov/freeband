@@ -250,6 +250,7 @@ final class BandLink: NSObject, ObservableObject {
     @Published private(set) var tapStatus: TapTransfer.Step?
     private(set) var tapBand: UUID?
     private(set) var selectedFace: TrialFace?
+    private static let scoreVersionKey = "freebandScores.lastPackageVersion"
     enum SampleState: Equatable {
         case connecting, checkingCity, sent(LiveSample), delivered(LiveSample), accepted(LiveSample), stopped(String)
     }
@@ -650,9 +651,10 @@ final class BandLink: NSObject, ObservableObject {
         }
         if case .tap(let face, let scores) = purpose {
             stage = .reading
+            let lastVersion = max(0, UserDefaults.standard.integer(forKey: Self.scoreVersionKey))
             guard transport == .v2, keys != nil,
                   let url = Bundle.main.url(forResource: face.rawValue, withExtension: "face"),
-                  let data = try? Data(contentsOf: url), let transfer = TapTransfer(data, selected: face, scores: scores)
+                  let data = try? Data(contentsOf: url), let transfer = TapTransfer(data, selected: face, scores: scores, lastScoreVersion: UInt64(lastVersion))
             else { endTap("BLE V2 / .face"); return }
             tapTransfer = transfer
             sendCommand(MiAuth.systemGet(2), encrypted: true)
@@ -761,6 +763,9 @@ final class BandLink: NSObject, ObservableObject {
             guard let transfer = tapTransfer, !finishing else { return }
             note("Tap ← \(type)/\(subtype)")
             if let next = transfer.accept(command) {
+                if transfer.step == .preparing, let version = transfer.scoreVersion {
+                    UserDefaults.standard.set(Int(version), forKey: Self.scoreVersionKey)
+                }
                 sendCommand(next, encrypted: true)
             }
             serviceTap()
