@@ -126,7 +126,7 @@ private struct BandPage: View {
                     .buttonStyle(.fbRow)
                     if band.hardwareModel == TapTransfer.model || band.model == "band10pro" {
                         Button { showingScores = true } label: {
-                            ListRow(title: "Freeband Scores", value: String(localized: "Today's scores"),
+                            ListRow(title: "Freeband Scores", subtitle: String(localized: "Today's scores"),
                                     systemImage: "circle.dotted.circle")
                         }
                         .buttonStyle(.fbRow)

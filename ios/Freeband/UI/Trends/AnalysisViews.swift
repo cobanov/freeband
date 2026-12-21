@@ -10,6 +10,7 @@ import SwiftUI
 /// The period against the one before it: what stands out, then six means with their change.
 struct ReviewCard: View {
     let review: PeriodReview
+    @Environment(\.dynamicTypeSize) private var dynamicType
 
     private var hasAnything: Bool { review.changes.contains { $0.current != nil } }
 
@@ -36,7 +37,7 @@ struct ReviewCard: View {
                 }
                 if hasAnything {
                     Rectangle().fill(.hairline).frame(height: FBStroke.hairline)
-                    LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: FBSpace.s, alignment: .topLeading), count: 3),
+                    LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: FBSpace.s, alignment: .topLeading), count: dynamicType.isAccessibilitySize ? 1 : dynamicType >= .xLarge ? 2 : 3),
                               alignment: .leading, spacing: FBSpace.m) {
                         ForEach(review.changes, id: \.metric) { change in
                             ReviewCell(change: change, length: review.length)
@@ -95,11 +96,19 @@ private struct ReviewCell: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 2) {
             Text(change.metric.title).textStyle(.caption).foregroundStyle(.textSecondary)
-            Text(change.current.map(change.metric.format) ?? "–")
-                .textStyle(.figureM)
-                .foregroundStyle(change.current == nil ? .textTertiary : .textPrimary)
-                .lineLimit(1)
-                .minimumScaleFactor(0.6)
+            ZStack(alignment: .leading) {
+                // Keep the charts aligned when a duration scales to fit a narrow cell.
+                Text("0").textStyle(.figureM).hidden().accessibilityHidden(true)
+                Text(change.current.map(change.metric.format) ?? "–")
+                    .textStyle(.figureM)
+                    .foregroundStyle(change.current == nil ? .textTertiary : .textPrimary)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.6)
+            }
+            if change.days > 0 {
+                Sparkline(values: change.daily, color: change.metric.trendColor, expands: true)
+                    .padding(.vertical, FBSpace.xxs)
+            }
             if let delta = change.delta, change.metric.isVisible(delta) {
                 HStack(spacing: 2) {
                     Image(systemName: delta > 0 ? "arrow.up" : "arrow.down").font(.system(size: 10, weight: .semibold))
@@ -109,9 +118,10 @@ private struct ReviewCell: View {
                 .foregroundStyle(change.metric.color(delta))
             } else if change.delta != nil {
                 Text("No change").textStyle(.caption).foregroundStyle(.textTertiary)
-            } else {
-                Text("\(change.days) of \(length) days", comment: "Days with data in the period").textStyle(.caption).foregroundStyle(.textTertiary)
             }
+            Text("\(change.days) of \(length) days recorded")
+                .textStyle(.caption)
+                .foregroundStyle(.textSecondary)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .accessibilityElement(children: .combine)
@@ -127,6 +137,15 @@ extension ReviewMetric {
         case .restingHR: String(localized: "Resting HR")
         case .hrv: String(localized: "HRV")
         case .steps: String(localized: "Steps")
+        }
+    }
+
+    var trendColor: Color {
+        switch self {
+        case .sleep: .sleep
+        case .strain, .steps: .activity
+        case .restingHR, .hrv: .heart
+        case .recovery: .textPrimary
         }
     }
 

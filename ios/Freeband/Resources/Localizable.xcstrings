@@ -7688,6 +7688,26 @@
           }
         }
       }
+    },
+    "%lld of %lld days recorded": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld/%2$lld gün"
+          }
+        }
+      }
+    },
+    "Weekly points": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Haftalık ortalamalar"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

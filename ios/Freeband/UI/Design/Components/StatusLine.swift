@@ -59,22 +59,9 @@ struct StatusLine: View {
                 glyph
                     .frame(width: glyphBox, height: glyphBox)
                     .alignmentGuide(.firstTextBaseline) { d in d[VerticalAlignment.center] + 4.5 }
-                if dynamicTypeSize >= .xxLarge {
-                    Text(([parts.name] + parts.rest).joined(separator: " · "))
-                        .fixedSize(horizontal: false, vertical: true)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                } else {
-                    HStack(spacing: 0) {
-                        Text(parts.name)
-                            .lineLimit(1)
-                            .truncationMode(.tail)
-                        Text(parts.rest.map { " · " + $0 }.joined())
-                            .lineLimit(1)
-                            .fixedSize()
-                            .layoutPriority(1)
-                    }
+                Text(([parts.name] + parts.rest).joined(separator: " · "))
+                    .fixedSize(horizontal: false, vertical: true)
                     .frame(maxWidth: .infinity, alignment: .leading)
-                }
                 if showsChevron {
                     Image(systemName: "chevron.right")
                         .font(.system(size: 12, weight: .medium))

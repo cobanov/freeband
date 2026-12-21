@@ -31,6 +31,8 @@ struct PeriodChange: Equatable, Sendable {
     /// Days of the period, and of the one before, that had a value.
     var days: Int
     var previousDays: Int
+    /// Oldest first. A day omitted from the mean stays a gap on the chart.
+    var daily: [Double?]
     /// Enough days to say something about the period.
     var settled: Bool { days >= Analysis.minDays }
     var delta: Double? {
@@ -203,10 +205,15 @@ enum Analysis {
             return (Stats.mean(values), values.count)
         }
 
-        let finished = endingIsUnfinished ? current.filter { $0.day != ending } : current
         let changes = ReviewMetric.allCases.map { metric -> PeriodChange in
-            let now = mean(metric, metric == .strain || metric == .steps ? finished : current), before = mean(metric, previous)
-            return PeriodChange(metric: metric, current: now.mean, previous: before.mean, days: now.days, previousDays: before.days)
+            let daily = (0 ..< length).reversed().map { offset -> Double? in
+                if endingIsUnfinished && offset == 0 && (metric == .strain || metric == .steps) { return nil }
+                return byDay[ending.index - offset].flatMap { value(metric, $0) }
+            }
+            let measured = daily.compactMap { $0 }
+            let before = mean(metric, previous)
+            return PeriodChange(metric: metric, current: Stats.mean(measured), previous: before.mean,
+                                days: measured.count, previousDays: before.days, daily: daily)
         }
         func change(_ metric: ReviewMetric) -> PeriodChange { changes.first { $0.metric == metric }! }
 
@@ -303,5 +310,24 @@ enum Analysis {
         }
         return VitalRange(status: value < low ? .below : (value > high ? .above : .within),
                           median: baseline.median, low: low, high: high, days: baseline.count)
+    }
+}
+
+/// The graph can show weekly means, but each recorded day contributes once to the headline.
+struct TrendWindow {
+    let average: Double?
+    let count: Int
+    let change: Double?
+
+    init(_ series: [Double?], length: Int) {
+        let values = series.suffix(length).compactMap { $0 }
+        count = values.count
+        average = Stats.mean(values)
+        let before = series.dropLast(length).suffix(length).compactMap { $0 }
+        if count >= Analysis.minDays, before.count >= Analysis.minDays, let average, let prior = Stats.mean(before) {
+            change = average - prior
+        } else {
+            change = nil
+        }
     }
 }

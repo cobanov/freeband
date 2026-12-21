@@ -219,9 +219,12 @@ struct TrendChart: View {
         }
     }
 
-    private func average(_ buckets: [Bucket]) -> Double? {
-        let known = buckets.compactMap(\.value)
-        return known.isEmpty ? nil : known.reduce(0, +) / Double(known.count)
+    private var window: TrendWindow {
+        TrendWindow(points.sorted { $0.date < $1.date }.map(\.value), length: range.rawValue)
+    }
+
+    private var coverage: String {
+        String(localized: "\(window.count) of \(range.rawValue) days recorded")
     }
 
     private func domain(_ buckets: [Bucket], average: Double?) -> ClosedRange<Double> {
@@ -248,7 +251,7 @@ struct TrendChart: View {
 
     var body: some View {
         let buckets = buckets
-        let average = average(buckets)
+        let average = window.average
         let selected = selectedDate.flatMap { nearest(to: $0, in: buckets) }
         VStack(alignment: .leading, spacing: style == .full ? FBSpace.xs : FBSpace.xs) {
             switch style {
@@ -304,6 +307,18 @@ struct TrendChart: View {
                     }
             } else {
                 chart(buckets: buckets, average: average, selected: selected)
+                if style == .full {
+                    ViewThatFits(in: .horizontal) {
+                        HStack {
+                            Text(coverage).fixedSize()
+                            Spacer()
+                            if range == .quarter { Text("Weekly points").fixedSize() }
+                        }
+                        Text(coverage)
+                    }
+                    .textStyle(.caption)
+                    .foregroundStyle(.textSecondary)
+                }
             }
         }
         .accessibilityElement(children: .contain)
@@ -312,12 +327,8 @@ struct TrendChart: View {
     private var chartHeight: CGFloat { style == .full ? fullHeight : 72 }
 
     /// The mean of the shown days against the mean of the same number of days before them.
-    /// Nil when either side has fewer than 3 days, so for 90 days (the points go back 90).
     private var changeOnPreviousPeriod: MetricDelta? {
-        let now = points.suffix(range.rawValue).compactMap(\.value)
-        let before = points.dropLast(range.rawValue).suffix(range.rawValue).compactMap(\.value)
-        guard now.count >= 3, before.count >= 3 else { return nil }
-        let difference = now.reduce(0, +) / Double(now.count) - before.reduce(0, +) / Double(before.count)
+        guard let difference = window.change else { return nil }
         let text = format(abs(difference), locale)
         if format(0, locale) == text { return MetricDelta(.flat, text) }
         return MetricDelta(difference > 0 ? .up : .down, text)
@@ -348,7 +359,7 @@ struct TrendChart: View {
                 Text(format(average, locale))
                     .textStyle(.figureM)
                     .foregroundStyle(.textPrimary)
-                Text(range == .quarter ? String(localized: "weekly avg") : String(localized: "avg · \(range.title)"))
+                Text(String(localized: "avg · \(range.title)"))
                     .textStyle(.subhead)
                     .foregroundStyle(.textSecondary)
             } else {
@@ -502,11 +513,11 @@ extension TrendChart: AXChartDescriptorRepresentable {
         let labels = buckets.map { $0.date.formatted(.dateTime.day().month(.abbreviated)) }
         let x = AXCategoricalDataAxisDescriptor(title: range == .quarter ? String(localized: "Week") : String(localized: "Day"),
                                                 categoryOrder: labels)
-        let yRange = domain(buckets, average: average(buckets))
+        let yRange = domain(buckets, average: window.average)
         let y = AXNumericDataAxisDescriptor(title: heading, range: yRange, gridlinePositions: thresholds) { format($0, .current) }
         let points = zip(labels, buckets).map { label, bucket in AXDataPoint(x: label, y: bucket.value) }
         let series = AXDataSeriesDescriptor(name: title, isContinuous: mark == .line, dataPoints: points)
-        let summary = average(buckets).map { String(localized: "Average \(format($0, .current))") }
+        let summary = window.average.map { String(localized: "Average \(format($0, .current))") + ", " + coverage }
         return AXChartDescriptor(title: heading, summary: summary, xAxis: x, yAxis: y, additionalAxes: [], series: [series])
     }
 }

@@ -314,7 +314,8 @@ private struct TodayContent: View {
     private var hero: some View {
         NavigationLink(value: Route.score(.recovery, day: day.index)) {
             Card(padding: FBSpace.m) {
-                HStack(alignment: .center, spacing: FBSpace.m) {
+                let layout = dynamicTypeSize >= .xLarge ? AnyLayout(VStackLayout(spacing: FBSpace.m)) : AnyLayout(HStackLayout(spacing: FBSpace.m))
+                layout {
                     ScoreArc(kind: .recovery, value: history.score(.recovery, day), style: .hero)
                     VStack(alignment: .leading, spacing: FBSpace.xs) {
                         VStack(alignment: .leading, spacing: 0) {
@@ -325,10 +326,9 @@ private struct TodayContent: View {
                                 .textStyle(.subhead)
                                 .foregroundStyle(.textSecondary)
                         }
-                        VStack(spacing: FBSpace.xxs) {
-                            fact(TodayMetric.restingHeartRate.title, history.settledRestingHR(day).map(FBFormat.bpm))
-                            fact(String(localized: "HRV"), history.score(day)?.hrv.map { String(localized: "\(Int($0.rounded())) ms") })
-                            fact(TodayMetric.sleep.title, history.sleepMinutes(day).map { FBFormat.duration(minutes: $0) })
+                        ViewThatFits(in: .horizontal) {
+                            recoveryFacts(stacked: false)
+                            recoveryFacts(stacked: true)
                         }
                         confidenceMarker(.recovery)
                     }
@@ -338,17 +338,26 @@ private struct TodayContent: View {
         .buttonStyle(.plain)
     }
 
-    private func fact(_ label: String, _ value: String?) -> some View {
-        HStack(alignment: .firstTextBaseline) {
-            Text(label)
-                .textStyle(.subhead)
-                .foregroundStyle(.textSecondary)
-            Spacer(minLength: FBSpace.xs)
-            Text(value ?? "–")
-                .textStyle(.figureS)
-                .foregroundStyle(value == nil ? Color.textTertiary : Color.textPrimary)
+    private func recoveryFacts(stacked: Bool) -> some View {
+        VStack(alignment: .leading, spacing: FBSpace.xxs) {
+            fact(TodayMetric.restingHeartRate.title, history.settledRestingHR(day).map(FBFormat.bpm), stacked)
+            fact(String(localized: "HRV"), history.score(day)?.hrv.map { String(localized: "\(Int($0.rounded())) ms") }, stacked)
+            fact(TodayMetric.sleep.title, history.sleepMinutes(day).map { FBFormat.duration(minutes: $0) }, stacked)
         }
-        .lineLimit(1)
+    }
+
+    private func fact(_ label: String, _ value: String?, _ stacked: Bool) -> some View {
+        let layout = stacked ? AnyLayout(VStackLayout(alignment: .leading, spacing: 0))
+            : AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: FBSpace.xxs))
+        return layout {
+            Text(label).textStyle(stacked ? .caption : .subhead).foregroundStyle(.textSecondary)
+                .fixedSize(horizontal: !stacked, vertical: true)
+            if !stacked { Spacer(minLength: 0) }
+            Text(value ?? "–").textStyle(.figureS)
+                .foregroundStyle(value == nil ? Color.textTertiary : Color.textPrimary)
+                .fixedSize(horizontal: !stacked, vertical: true)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
         .accessibilityElement(children: .combine)
     }
 

@@ -29,7 +29,7 @@ struct TrendsView: View {
                                 ForEach(Self.metrics) { metric in
                                     NavigationLink(value: Route.trend(metric, day: today.index)) {
                                         Card {
-                                            TrendChart(metric: metric, points: history.points(metric, ending: today),
+                                            TrendChart(metric: metric, points: history.points(metric, ending: today, days: range.wrappedValue.rawValue * 2),
                                                        range: range, showsRangePicker: false, style: .compact)
                                                 .padding(.trailing, FBSpace.xs)
                                         }

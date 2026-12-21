@@ -746,6 +746,18 @@ near("steps without the running day", running.change(.steps)?.current, 9000)
 equal("six finished days", running.change(.strain)?.days, 6)
 near("recovery is the morning's and stays in", running.change(.recovery)?.current, 61)
 
+equal("step sparkline ends with a gap", running.change(.steps)?.daily, [9000, 9000, 9000, 9000, 9000, 9000, nil])
+equal("missing days stay aligned", twoNights.change(.sleep)?.daily, [nil, nil, nil, nil, nil, 300, 300])
+let sparseQuarter: [Double?] = Array(repeating: nil, count: 82) + [10, 10, 10, 10, 10, 10, 10, 90]
+let period = TrendWindow(Array(repeating: 5, count: 90) + sparseQuarter, length: 90)
+near("each day carries equal weight across uneven weeks", period.average, 20)
+near("compare with previous 90", period.change, 15)
+equal("measured days only", period.count, 8)
+let sparsePeriod = TrendWindow([nil, nil, nil, nil, nil, 0, 20], length: 7)
+near("a measured zero counts", sparsePeriod.average, 10)
+check("insufficient comparison", sparsePeriod.change == nil)
+check("empty period", TrendWindow([], length: 30).average == nil)
+
 // A day sleeper: beds at 11:30, 12:30 and 11:20, which are 1410, 30 and 1400 on the noon clock. Around
 // the median (1400) the 30 becomes 1470: mean 1426.67, distances 16.67, 43.33, 26.67 -> spread 28.89.
 let daySleeper = Analysis.timing([(1410, 1890), (30, 510), (1400, 1880)])

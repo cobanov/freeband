@@ -21,3 +21,13 @@ Test with the reliability harness, build for Simulator, then check that a normal
 [CODE] b74a95d Analytics/Series.swift:273–281 already defines Freeband's valid ranges. BandLink.swift:705–731, 1048–1061, LiveSheet.swift:36–43 and Payload.swift:196 used different criteria or waited up to the 120 s file deadline when a live frame never arrived. Band/MiProtocol.swift:379–381 and 408–415 pass unsigned values to Data/Models.swift:200–202. Reject a battery percentage over 100, ignore unusable pulses consistently and preserve the other live counters. The raw activity file parser and health scoring are unchanged.
 
 [CODE] Limit the ordinary sync's existing 8/45 stream with the existing 8/46 stop. Stop after a valid reading or 12 s, then let files finish independently. Once the file phase is done, allow up to 8 s for a missing pulse even when no packet arrived. Intentional Live mode keeps its own two-minute limit. This is app-level energy work in line with Apple's [timer guidance](https://developer.apple.com/library/archive/documentation/Performance/Conceptual/EnergyGuide-iOS/MinimizeTimerUse.html). [UNVERIFIED] No change in physical battery life or sensor accuracy is claimed.
+
+## Reading trends
+
+[CODE] TrendChart.swift at b74a95d:190–225 gave each weekly point the same weight for the quarter, even for a partial week. The header and accessibility summary now average the individual recorded days. One week of seven 10s and one day at 90 average to 20. The displayed points remain weekly means and are labeled. Trend cards request two full windows for prior-period comparisons. Review series include gaps for absent days and exclude today's unfinished step and strain totals exactly as the review mean does. A measured zero counts. The overview uses visible coverage counts alongside color and shape, in keeping with [Apple’s chart guidance](https://developer.apple.com/design/human-interface-guidelines/charts).
+
+[CODE] Run the new session and receipt checks from ios with the command below. The other harnesses are listed in AGENTS.md.
+
+```sh
+swiftc Freeband/App/SessionPolicy.swift tests/reliability/main.swift -o /tmp/freeband-session && /tmp/freeband-session
+```
