@@ -133,7 +133,7 @@ private struct TodayContent: View {
         if let minutes, let last = (0 ..< MinuteSeries.slots).last(where: { ValidRange.hr(minutes.heartRate[$0]) != nil }) {
             offer(minutes.heartRate[last] ?? 0, minutes.time(ofMinute: last))
         }
-        if isToday, let live = liveSamples.last(where: { $0.heartRate > 10 }) { offer(live.heartRate, live.ts) }
+        if isToday, let live = liveSamples.last(where: { ValidRange.hr($0.heartRate) != nil }) { offer(live.heartRate, live.ts) }
         return best
     }
 

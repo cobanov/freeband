@@ -237,6 +237,7 @@ want.update({
 # the 2/79 push is {charging 1: 1 yes / 2 no, wearing 2, sleep 3}.
 want.update({
     "battery_charging": ["false", "true", "false", "nil"],
+    "battery_bounds": [0, 100, 999, 999],
     "battery_level_with_state": 82,
     "state_basic_not_read": "nil",
     "state_pushed": "false/true/false",

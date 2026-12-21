@@ -206,7 +206,7 @@ private struct BandPage: View {
         let worn = BandPresentation.isMine(link, band) ? (link.deviceState?.worn ?? true) : true
         return BandRender.LiveState(time: now, battery: BandPresentation.battery(link, band),
                                     charging: BandPresentation.isCharging(link, band),
-                                    heartRate: live ? link.stats.map { Int($0.heartRate) }.flatMap { $0 > 0 ? $0 : nil } : nil,
+                                    heartRate: live ? link.stats?.validPulse : nil,
                                     worn: worn)
     }
 

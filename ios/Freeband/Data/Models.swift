@@ -187,6 +187,10 @@ final class Webhook {
     }
 }
 
+extension MiAuth.LiveStats {
+    var validPulse: Int? { ValidRange.hr(Int(exactly: heartRate)) }
+}
+
 /// Plain value produced by a band session before it is stored.
 struct SampleDraft: Equatable {
     var kind: String
@@ -199,7 +203,7 @@ struct SampleDraft: Equatable {
 
     static func live(_ stats: MiAuth.LiveStats, at ts: Date = Date()) -> SampleDraft {
         SampleDraft(kind: "live", ts: ts, steps: Int(stats.steps), calories: Int(stats.calories),
-                    heartRate: Int(stats.heartRate), standingHours: Int(stats.standingHours))
+                    heartRate: stats.validPulse ?? 0, standingHours: Int(stats.standingHours))
     }
 
     static func battery(_ level: Int, at ts: Date = Date()) -> SampleDraft {

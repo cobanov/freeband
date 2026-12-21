@@ -41,7 +41,7 @@ enum Payload {
         default:
             out["steps"] = d.steps
             out["calories"] = d.calories
-            out["heart_rate"] = d.heartRate
+            if let pulse = ValidRange.hr(d.heartRate) { out["heart_rate"] = pulse }
             out["standing_hours"] = d.standingHours
         }
         return out
@@ -193,7 +193,7 @@ enum Payload {
         let calendar = Calendar.current
         let today = samples.filter { $0.kind == "live" && calendar.isDate($0.ts, inSameDayAs: now) }
         let latest = today.max { $0.ts < $1.ts }
-        let lastHeart = today.filter { $0.heartRate > 10 }.max { $0.ts < $1.ts }
+        let lastHeart = today.filter { ValidRange.hr($0.heartRate) != nil }.max { $0.ts < $1.ts }
         let battery = samples.filter { $0.kind == "battery" }.max { $0.ts < $1.ts }
 
         let day = DateFormatter()

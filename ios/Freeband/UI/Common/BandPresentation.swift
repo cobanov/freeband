@@ -97,7 +97,7 @@ struct BandContextCard: View {
     var body: some View {
         Group {
             if BandPresentation.isLive(link, band) {
-                ContextCard.live(bpm: link.stats.map { Int($0.heartRate) }.flatMap { $0 > 0 ? $0 : nil },
+                ContextCard.live(bpm: link.stats?.validPulse,
                                  endsAt: router.liveEndsAt ?? Date().addingTimeInterval(BandLink.liveLimit)) {
                     model.stop()
                 }

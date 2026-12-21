@@ -59,3 +59,24 @@ enum SharingState: String {
         }
     }
 }
+
+/// The file-transfer deadline is independent of the sync's short pulse sample.
+struct SyncPulse {
+    static let budget: TimeInterval = 12
+    static let grace: TimeInterval = 8
+    enum Action { case wait, stopStream, finish, armGrace }
+    private var ended = false
+    private var waiting = false
+
+    mutating func update(filesDone: Bool, valid: Bool = false, timedOut: Bool = false) -> Action {
+        let wasEnded = ended
+        if valid || timedOut { ended = true }
+        if filesDone && ended { return .finish }
+        if ended && !wasEnded { return .stopStream }
+        if filesDone && !waiting {
+            waiting = true
+            return .armGrace
+        }
+        return .wait
+    }
+}

@@ -310,6 +310,7 @@ final class BandLink: NSObject, ObservableObject {
     private var authed = false
     private var finishing = false
     private var realtimeOn = false
+    private var pulse = SyncPulse()
 
     // activity-file sync (docs/ACTIVITY.md): list today, list past, then one file at a time
     private enum FileStage { case idle, listingToday, listingPast, fetching, done }
@@ -408,6 +409,7 @@ final class BandLink: NSObject, ObservableObject {
         self.target = target
         self.purpose = purpose
         receipt = MessageReceipt()
+        pulse = SyncPulse()
         if purpose == .appCheck {
             let options = ProcessInfo.processInfo.arguments
             appCheck = AppSupportCheck(prepareMini: options.contains("-prepare-freeband-mini"),
@@ -776,13 +778,16 @@ final class BandLink: NSObject, ObservableObject {
         let resuming = purpose == .sync && fileStage == .fetching
         note(resuming ? "auth ok → next file" : "auth ok → battery + live stats")
         sendCommand(MiAuth.batteryCommand(), encrypted: true)
-        sendCommand(MiAuth.realtimeCommand(start: true), encrypted: true)
-        realtimeOn = true
         if resuming {
+            // The stream belonged to the previous connection. Only the remaining files are due.
+            _ = pulse.update(filesDone: false, timedOut: true)
             fetchNextFile()
             return  // the first connection's time limit still runs
         }
+        sendCommand(MiAuth.realtimeCommand(start: true), encrypted: true)
+        realtimeOn = true
         if purpose == .sync {
+            after(SyncPulse.budget, run) { [weak self] in self?.finishSyncIfDone(timedOut: true) }
             fileStage = .listingToday
             note("→ today's file list")
             sendCommand(MiAuth.activityListCommand(today: true), encrypted: true)
@@ -924,14 +929,14 @@ final class BandLink: NSObject, ObservableObject {
             if purpose == .check, stats != nil { finish() }
 
         case (8, 47):
-            guard let live = MiAuth.liveStats(command) else { return }
+            guard realtimeOn, !finishing, let live = MiAuth.liveStats(command) else { return }
             // The first of a session whole: fields 3 and 5 are read on AstroBox's names only.
             if stats == nil { note("← 8/47 live \(Self.hexPrefix(lastCommandBody))") }
             stats = live
             emit(.live(live))
             switch purpose {
             case .check where battery != nil: finish()
-            case .sync where live.heartRate > 10: finishSyncIfDone()
+            case .sync: finishSyncIfDone()
             default: break
             }
 
@@ -1116,18 +1121,21 @@ final class BandLink: NSObject, ObservableObject {
     }
 
     /// A sync ends once its files are in and a heart-rate reading has arrived (or the limit hits).
-    private func finishSyncIfDone() {
-        guard purpose == .sync else { return }
-        let filesDone = fileStage == .done || fileStage == .idle
-        if filesDone, (stats?.heartRate ?? 0) > 10 { finish() }
-        if filesDone, fileStage == .done, stats != nil {
-            // files finished; give the pulse a few seconds, then end anyway
-            let thisRun = run
-            after(8, thisRun) { [weak self] in
-                guard let self, self.active, self.purpose == .sync else { return }
-                self.finish()
-            }
+    private func finishSyncIfDone(timedOut: Bool = false) {
+        guard purpose == .sync, active, !finishing else { return }
+        switch pulse.update(filesDone: fileStage == .done, valid: stats?.validPulse != nil, timedOut: timedOut) {
+        case .wait: break
+        case .finish: finish()
+        case .stopStream: stopRealtime()
+        case .armGrace:
+            after(SyncPulse.grace, run) { [weak self] in self?.finishSyncIfDone(timedOut: true) }
         }
+    }
+
+    private func stopRealtime() {
+        guard authed, realtimeOn else { return }
+        realtimeOn = false
+        sendCommand(MiAuth.realtimeCommand(start: false), encrypted: true)
     }
 
     private func emit(_ draft: SampleDraft) {
@@ -1174,7 +1182,7 @@ final class BandLink: NSObject, ObservableObject {
     private func finish() {
         guard active, !finishing else { return }
         finishing = true
-        if authed, realtimeOn { sendCommand(MiAuth.realtimeCommand(start: false), encrypted: true) }
+        stopRealtime()
         let thisRun = run
         after(0.4, thisRun) { [weak self] in
             guard let self, self.active else { return }
