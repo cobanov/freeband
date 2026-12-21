@@ -31,3 +31,9 @@ Test with the reliability harness, build for Simulator, then check that a normal
 ```sh
 swiftc Freeband/App/SessionPolicy.swift tests/reliability/main.swift -o /tmp/freeband-session && /tmp/freeband-session
 ```
+
+## System sharing follow-up
+
+[MEASURED] On a Smart Band 10 Pro, model M2552B1, firmware 3.201.026, on 2026-12-21 the build 138 review sampled a connected Freeband hold three times. The passive Core Bluetooth query did not confirm notification sharing. [UNVERIFIED] This does not establish the cause of a particular missed message.
+
+[CODE] [Apple WWDC19, What's New in Core Bluetooth](https://developer.apple.com/videos/play/wwdc2019/901/) describes the flow after pairing. A foreground user action can connect with CBConnectPeripheralOptionRequiresANCS and observe didUpdateANCSAuthorizationFor and ancsAuthorized. Only offer the action when a previously authenticated device matches the one connected by iOS. A temporary central asks about that exact peripheral, does not scan or authenticate, never writes data, and releases its own request. Keep the Settings route for a previously answered prompt. Normal sync must never ask for this permission. A separate developer test can send a single fixed Freeband test message to the owner's already authenticated band and record only the transport result.

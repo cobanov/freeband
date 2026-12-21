@@ -80,3 +80,11 @@ struct SyncPulse {
         return .wait
     }
 }
+
+struct SharingConsent {
+    let selected: UUID
+
+    func mayRequest(connected: UUID, sharing: SharingState, foreground: Bool, busy: Bool) -> Bool {
+        selected == connected && sharing == .unconfirmed && foreground && !busy
+    }
+}

@@ -7708,6 +7708,56 @@
           }
         }
       }
+    },
+    "Request sharing": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Paylaşım izni iste"
+          }
+        }
+      }
+    },
+    "If no prompt appears, use the Bluetooth setting above.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "İzin penceresi açılmazsa yukarıdaki Bluetooth ayarını kullan."
+          }
+        }
+      }
+    },
+    "Allow the band to display notifications from other apps.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bileklik diğer uygulamaların bildirimlerini gösterebilir."
+          }
+        }
+      }
+    },
+    "Sync once to verify this band.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bilekliği doğrulamak için bir kez eşitle."
+          }
+        }
+      }
+    },
+    "Connection test": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bağlantı testi"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

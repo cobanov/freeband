@@ -52,6 +52,9 @@ extension AppModel {
         guard !isDemo, let id = selectedBand()?.id else { return }
         let file = URL.cachesDirectory.appendingPathComponent("freeband-connection.txt")
         var report = ""
+        // Explicit developer launch only. One test on the already verified, selected band.
+        var testToken: Int?
+        var testPending = ProcessInfo.processInfo.arguments.contains("-review-test-alert")
         for delay in [2, 8, 18] {
             do { try await Task.sleep(for: .seconds(delay)) } catch { return }
             let state = await readiness(id)
@@ -65,7 +68,19 @@ extension AppModel {
             }
             report += "share=\(state.sharing.rawValue) hold=\(held) alerts=\(state.alerts?.rawValue ?? -1) "
             report += "refresh=\(state.refresh == true) lowPower=\(state.lowPower) busy=\(link.phase.isBusy) result=\(result)\n"
+            if let testToken, link.lastCompletedToken == testToken {
+                report += "testResult=" + result + "\n"
+            }
             try? report.write(to: file, atomically: true, encoding: .utf8)
+            if testPending, delay < 18, UIApplication.shared.applicationState == .active,
+               link.holdState == .connected, link.bandID == id, !link.phase.isBusy,
+               link.verifiedAccessory(id) != nil, let current = selectedBand(), current.id == id {
+                testPending = false
+                if notify(current, title: "Freeband", body: String(localized: "Connection test")) {
+                    testToken = link.sessionToken
+                    report += "test=started\n"
+                }
+            }
         }
     }
 }

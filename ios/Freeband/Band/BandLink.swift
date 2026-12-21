@@ -325,6 +325,14 @@ final class BandLink: NSObject, ObservableObject {
     var sessionToken: Int { run }
     private(set) var lastCompletedToken: Int?
     private var restored: CBPeripheral?
+    private var authenticatedDevices: [UUID: UUID] = [:]
+
+    func verifiedAccessory(_ id: UUID) -> UUID? {
+        guard central.state == .poweredOn, let identifier = authenticatedDevices[id],
+              central.retrieveConnectedPeripherals(withServices: [Self.fe95]).contains(where: { $0.identifier == identifier })
+        else { return nil }
+        return identifier
+    }
 
     private func canKeepSession(for destination: BandTarget?, work: Purpose) -> Bool {
         let ready = active && authed && keys != nil && peripheral?.state == .connected &&
@@ -707,6 +715,7 @@ final class BandLink: NSObject, ObservableObject {
 
     private func didAuthenticate() {
         authed = true
+        if let id = target?.id, let p = peripheral { authenticatedDevices[id] = p.identifier }
         if purpose == .appCheck {
             stage = .reading
             guard transport == .v2, keys != nil else {

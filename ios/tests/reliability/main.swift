@@ -52,4 +52,10 @@ check(missing.update(filesDone: false, timedOut: true) == .stopStream, "bound th
 check(missing.update(filesDone: true) == .finish, "no extra wait")
 var late = SyncPulse()
 check(late.update(filesDone: true) == .armGrace && late.update(filesDone: true, valid: true) == .finish, "late good reading")
+let consent = SharingConsent(selected: band)
+for flags in 0..<16 {
+    let eligible = consent.mayRequest(connected: flags & 1 > 0 ? band : UUID(),
+        sharing: flags & 2 > 0 ? .unconfirmed : .authorized, foreground: flags & 4 > 0, busy: flags & 8 > 0)
+    check(eligible == (flags == 7), "consent \(flags)")
+}
 print("PASS", checks)

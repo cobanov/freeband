@@ -13,6 +13,7 @@ struct BandOptionsView: View {
     @Query private var matches: [Band]
     @Environment(\.scenePhase) private var scenePhase
     @State private var state = NotificationReadiness()
+    @StateObject private var consent = SharingRequest()
     @AppStorage(AppModel.stayConnectedKey) private var stayConnected = false
     @AppStorage(AppModel.clearBandKey) private var clearBand = false
     @AppStorage(AppModel.shareLocationKey) private var shareLocation = false
@@ -66,7 +67,14 @@ struct BandOptionsView: View {
             .padding(.horizontal, FBSpace.gutter)
             .padding(.bottom, FBSpace.xl)
         }
-        .task(id: scenePhase) { await refresh() }
+        .task(id: scenePhase) {
+            if scenePhase == .background { consent.finish() }
+            await refresh()
+        }
+        .onDisappear { consent.finish() }
+        .onChange(of: consent.state) { _, value in
+            if value == .authorized { state.sharing = .authorized }
+        }
         .onChange(of: link.holdState) { Task { await refresh() } }
         .onChange(of: link.bluetooth) { Task { await refresh() } }
         .onChange(of: link.phase) { _, phase in
@@ -82,13 +90,25 @@ struct BandOptionsView: View {
         if model.isDemo || DebugScreen.current == .connection {
             #if DEBUG
             if ProcessInfo.processInfo.arguments.contains("-freeband-demo") {
-                state = NotificationReadiness(sharing: .authorized, alerts: .authorized, refresh: true)
+                let share: SharingState = ProcessInfo.processInfo.arguments.contains("-simulate-unconfirmed") ? .unconfirmed : .authorized
+                state = NotificationReadiness(sharing: share, alerts: .authorized, refresh: true)
                 return
             }
             #endif
             if model.isDemo { return }
         }
         state = await model.readiness(bandID)
+        if consent.state == .authorized, state.sharing == .unconfirmed {
+            state.sharing = .authorized
+        }
+    }
+
+    private var accessoryForSharing: UUID? {
+        #if DEBUG
+        let args = ProcessInfo.processInfo.arguments
+        if args.contains("-freeband-demo"), args.contains("-simulate-unconfirmed") { return bandID }
+        #endif
+        return link.verifiedAccessory(bandID)
     }
 
     private var notificationStatus: some View {
@@ -96,6 +116,26 @@ struct BandOptionsView: View {
             group(String(localized: "Notification permissions")) {
                 ListRow(title: String(localized: "iPhone notifications"),
                         subtitle: state.sharing.detail, systemImage: state.sharing == .authorized ? "checkmark.circle" : "iphone", accessory: .none)
+                if state.sharing == .unconfirmed && !model.isDemo {
+                    if let accessory = accessoryForSharing {
+                        Button {
+                            guard let selected = link.verifiedAccessory(bandID),
+                                  SharingConsent(selected: selected).mayRequest(connected: accessory, sharing: state.sharing,
+                                      foreground: scenePhase == .active, busy: link.phase.isBusy) else { return }
+                            consent.ask(selected)
+                        } label: {
+                            ListRow(title: consent.state == .checking ? String(localized: "Checking…") : String(localized: "Request sharing"),
+                                    subtitle: consent.state == .checkSettings
+                                        ? String(localized: "If no prompt appears, use the Bluetooth setting above.")
+                                        : String(localized: "Allow the band to display notifications from other apps."),
+                                    systemImage: "bell.badge")
+                        }
+                        .buttonStyle(.fbRow)
+                        .disabled(consent.state == .checking || link.phase.isBusy)
+                    } else {
+                        ListRow(title: String(localized: "Sync once to verify this band."), systemImage: "arrow.triangle.2.circlepath", accessory: .none)
+                    }
+                }
                 Button {
                     if state.alerts == .notDetermined {
                         Task {
