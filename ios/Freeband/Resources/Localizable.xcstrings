@@ -1778,6 +1778,36 @@
         }
       }
     },
+    "Paste the band's key first.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Önce bandın anahtarını yapıştır."
+          }
+        }
+      }
+    },
+    "That isn't a band key. A key has only the digits 0 to 9 and the letters a to f.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu bir bant anahtarı değil. Anahtarda yalnızca 0-9 rakamları ve a-f harfleri olur."
+          }
+        }
+      }
+    },
+    "A key has 32 characters. This one has %lld.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Anahtar 32 karakterdir. Bunda %lld karakter var."
+          }
+        }
+      }
+    },
     "Good": {
       "comment": "Score band word",
       "localizations": {

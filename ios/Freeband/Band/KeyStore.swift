@@ -195,9 +195,7 @@ enum KeyLoader {
         var keys: [BandKey] = []
         for dict in dictionaries {
             guard let field = dict.keys.first(where: { $0.lowercased().replacingOccurrences(of: "_", with: "") == "encryptkey" }),
-                  var hex = text(dict[field])?.lowercased() else { continue }
-            if hex.hasPrefix("0x") { hex.removeFirst(2) }
-            guard hex.count == 32, hex.allSatisfy(\.isHexDigit) else { continue }
+                  let hex = text(dict[field]).flatMap({ try? KeyEntry.key(from: $0) }) else { continue }
             let key = BandKey(name: text(dict["name"]) ?? text(dict["deviceName"]) ?? "(isimsiz)",
                               mac: text(dict["mac"]) ?? text(dict["randomMac"]) ?? text(dict["bleMac"]),
                               hex: hex)
@@ -214,6 +212,44 @@ enum KeyLoader {
               let range = text.range(of: #"value = (\d+)"#, options: .regularExpression) else { return nil }
         return Int(text[range].dropFirst("value = ".count))
     }
+}
+
+/// Checks a key and a band name that someone typed or pasted.
+enum KeyEntry {
+    /// Why a key was refused. The messages never repeat what was entered.
+    enum Problem: LocalizedError, Equatable {
+        case empty, notHex, length(Int)
+
+        var errorDescription: String? {
+            switch self {
+            case .empty: return String(localized: "Paste the band's key first.")
+            case .notHex: return String(localized: "That isn't a band key. A key has only the digits 0 to 9 and the letters a to f.")
+            case .length(let count): return String(localized: "A key has 32 characters. This one has \(count).")
+            }
+        }
+    }
+
+    /// The key as Freeband stores it: 32 lowercase hex digits. Spaces, line breaks, capitals and
+    /// a leading 0x are fine: a copied key can come with any of them.
+    static func key(from text: String) throws -> String {
+        var hex = text.filter { !$0.isWhitespace }.lowercased()
+        if hex.hasPrefix("0x") { hex.removeFirst(2) }
+        guard !hex.isEmpty else { throw Problem.empty }
+        guard hex.allSatisfy(isHex) else { throw Problem.notHex }
+        guard hex.count == 32 else { throw Problem.length(hex.count) }
+        return hex
+    }
+
+    /// The four characters at the end of a band's Bluetooth name ("Xiaomi Smart Band 10 5E6F"),
+    /// from the whole name or typed alone. They are how Freeband finds the band.
+    static func suffix(from name: String) -> String? {
+        guard let last = name.split(whereSeparator: \.isWhitespace).last,
+              last.count == 4, last.allSatisfy(isHex) else { return nil }
+        return last.uppercased()
+    }
+
+    /// isHexDigit alone also accepts full-width digits, which don't convert to bytes.
+    private static func isHex(_ character: Character) -> Bool { character.isASCII && character.isHexDigit }
 }
 
 /// Secrets live only in this app's Keychain on the phone: one auth key per band and the hub
@@ -265,6 +301,12 @@ enum Vault {
     static func bandKey(_ bandID: UUID) -> String? { bandKeys(bandID).first }
     static func removeBandKey(_ bandID: UUID) { remove("band-key-\(bandID.uuidString)") }
 
+}
+
+/// Printing or logging a key by mistake shows only the masked form.
+extension BandKey: CustomStringConvertible, CustomReflectable {
+    var description: String { "BandKey(\(masked))" }
+    var customMirror: Mirror { Mirror(self, children: ["key": masked]) }
 }
 
 extension BandKey {

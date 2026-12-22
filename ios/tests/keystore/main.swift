@@ -1,4 +1,4 @@
-// Checks KeyLoader against synthetic Mi Fitness caches.
+// Checks KeyLoader against synthetic Mi Fitness caches, and KeyEntry against keys entered by hand.
 // Build: swiftc ../../Freeband/Band/KeyStore.swift main.swift -o /tmp/kstest
 import Foundation
 import SQLite3
@@ -56,3 +56,47 @@ let groups = BandKey.groupedByBand(dupes)
 precondition(groups.count == 2 && groups[0].count == 2 && groups[1].count == 2, "\(groups)")
 precondition(BandKey.bestName(groups[0]) == "Xiaomi Smart Band 10 Pro", BandKey.bestName(groups[0]))
 print("OK grouping by MAC:", groups.map { "\(BandKey.bestName($0)) ×\($0.count)" })
+
+// 6. a key entered by hand: every way it can be written gives the same 32 digits
+for text in [hex, hex.uppercased(), "0x" + hex, "0X" + hex.uppercased(), "  \(hex)\r\n",
+             "0011 2233 4455 6677\n8899 aabb ccdd eeff", "\u{00A0}\(hex)\t"] {
+    precondition((try? KeyEntry.key(from: text)) == hex, "refused a good key")
+}
+precondition(BandKey(hex: try! KeyEntry.key(from: "0x" + hex.uppercased())).data == keyData)
+print("OK entered keys")
+
+// 7. bad input is refused with its reason, and the message doesn't repeat it
+let refusals: [(String, KeyEntry.Problem)] = [
+    ("", .empty), (" \n", .empty), ("0x", .empty),
+    (String(hex.dropLast()), .length(31)), (hex + "0", .length(33)), (hex + hex, .length(64)),
+    ("g" + hex.dropFirst(), .notHex), ("\u{FF10}" + hex.dropFirst(), .notHex), (hex + ",", .notHex),
+    ("00:11:22:33", .notHex), ("https://example.com", .notHex),
+]
+for (text, expected) in refusals {
+    do { _ = try KeyEntry.key(from: text); preconditionFailure("accepted bad input, expected \(expected)") } catch {
+        precondition(error as? KeyEntry.Problem == expected, "expected \(expected), got \(error)")
+        let message = error.localizedDescription
+        precondition(!message.isEmpty && (text.count < 5 || !message.contains(text)), message)
+    }
+}
+print("OK refused keys:", KeyEntry.Problem.length(31).localizedDescription)
+
+// 8. the end of the band's Bluetooth name, from the whole name or alone
+let names: [(String, String?)] = [
+    ("Xiaomi Smart Band 10 5E6F", "5E6F"), ("XiaomiWatchS1Active 5e6f ", "5E6F"), ("5e6f", "5E6F"),
+    ("Xiaomi Smart Band 10", nil), ("Xiaomi Smart Band", nil), ("5E6", nil), ("AA5E6F", nil), ("5E6G", nil), ("", nil),
+]
+for (name, expected) in names {
+    precondition(KeyEntry.suffix(from: name) == expected, "suffix of \(name)")
+}
+print("OK band name endings")
+
+// 9. a key printed or dumped by mistake stays masked
+let secret = BandKey(name: "Xiaomi Smart Band 10 5E6F", mac: "5E6F", hex: hex)
+var dumped = ""
+dump([secret], to: &dumped)
+for text in ["\(secret)", "\([secret])", String(reflecting: secret), dumped] {
+    precondition(!text.contains(hex) && text.contains(hex.suffix(4)), "a printed key isn't masked")
+}
+precondition(secret.macSuffix == "5E6F")
+print("OK printed keys are masked")
