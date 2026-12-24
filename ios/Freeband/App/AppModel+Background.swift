@@ -109,11 +109,12 @@ extension AppModel {
     }
 
 
+    /// Only a night the band recorded itself: an imported one is never written to it.
     func writeBackSleep(_ bandID: UUID) {
         guard !isDemo, UserDefaults.standard.bool(forKey: Self.sleepToBandKey), let band = band(bandID) else { return }
         let today = DayKey.current(Date()).index
         let nights = (try? context.fetch(FetchDescriptor<SleepRecord>(
-            predicate: #Predicate { $0.bandID == bandID && $0.dayIndex == today && !$0.isNap }))) ?? []
+            predicate: #Predicate { $0.bandID == bandID && $0.dayIndex == today && !$0.isNap && $0.kind != "imported" }))) ?? []
         guard let night = nights.max(by: { $0.wakeTime.timeIntervalSince($0.bedTime) < $1.wakeTime.timeIntervalSince($1.bedTime) }),
               UserDefaults.standard.double(forKey: "sleepToBandWake.\(bandID.uuidString)") != night.wakeTime.timeIntervalSince1970 else { return }
         let scores = try? context.fetch(FetchDescriptor<DailyScore>(predicate: #Predicate { $0.bandID == bandID && $0.dayIndex == today }))

@@ -190,6 +190,16 @@ if let (_, out) = output("daily details v4") {
     equal("file order by time stamp", merged.sourceFileIDs, [part.sourceFileIDs[0], laterHex])
     equal("later file wins where it has values", Array(merged.series.steps.prefix(3)), [12, 7, 9])
     equal("earlier values kept elsewhere", merged.series.heartRate[1], 180)
+    // An imported day only fills minutes without any record, whole.
+    var copy = MinuteSeries(day: part.day, tzOffsetMinutes: 180)
+    for m in [0, 1, 700] { copy.steps[m] = 500; copy.heartRate[m] = 200; copy.kcal[m] = 9; copy.distance[m] = 300 }
+    let filled = IngestMapper.mergeMinuteParts([part], imported: MinuteDayDraft(series: copy, sourceFileIDs: ["mifitness"]))!
+    equal("the band's minutes stay", Array(filled.series.steps.prefix(2)), Array(part.series.steps.prefix(2)))
+    equal("and are not completed", Array(filled.series.kcal.prefix(2)), Array(part.series.kcal.prefix(2)))
+    equal("the import fills the others", [filled.series.steps[700], filled.series.heartRate[700], filled.series.kcal[700], filled.series.distance[700]], [500, 200, 9, 300])
+    equal("both named", filled.sourceFileIDs, part.sourceFileIDs + ["mifitness"])
+    check("an import alone", IngestMapper.mergeMinuteParts([], imported: MinuteDayDraft(series: copy, sourceFileIDs: ["mifitness"]))?.series == copy)
+    check("no import", IngestMapper.mergeMinuteParts([part], imported: nil)?.series == part.series)
     let other = MinuteDayDraft(series: MinuteSeries(day: part.day.adding(days: 1), tzOffsetMinutes: 180), sourceFileIDs: ["x"])
     check("different days do not merge", IngestMapper.mergeMinuteParts([part, other]) == nil)
     equal("hex time stamp", IngestMapper.fileOrder("5068ed680c0400"), 0x68ED_6850)
@@ -331,6 +341,27 @@ if fixtureSleeps.count == 3 {
     napDraft.isNap = true
     equal("separate sleeps both primary", IngestMapper.primaryFlags([details, napDraft]), [true, true])
     equal("three files of one night", IngestMapper.primaryFlags([stages, details, grown]), [false, false, true])
+    // An imported night gives way to any of the band's it overlaps, even by a little.
+    var imported = details
+    imported.kind = .imported
+    imported.sourceFileID = "mifitness-sleep-1"
+    imported.bedTime = stages.wakeTime.addingTimeInterval(-60)
+    imported.wakeTime = stages.wakeTime.addingTimeInterval(8 * 3600)
+    equal("the band beats an import", IngestMapper.primaryFlags([imported, stages]), [false, true])
+    imported.bedTime = stages.wakeTime
+    equal("one after the other: both stay", IngestMapper.primaryFlags([imported, stages]), [true, true])
+    // Two years of nights with a nap each, in any order.
+    var years: [SleepDraft] = []
+    for n in 0 ..< 700 {
+        for (from, hours) in [(0.0, 8.0), (15.0, 1.0)] {
+            var one = imported
+            one.sourceFileID = "mifitness-sleep-\(n)-\(from)"
+            one.bedTime = stages.bedTime.addingTimeInterval((Double(n + 2) * 24 + from) * 3600)
+            one.wakeTime = one.bedTime.addingTimeInterval(hours * 3600)
+            years.append(one)
+        }
+    }
+    equal("years of sleeps", IngestMapper.primaryFlags(years.reversed()), years.map { _ in true })
     // Applying the rule twice gives the same answer.
     let all = [stages, details, grown, napDraft]
     equal("rule is stable", IngestMapper.primaryFlags(all), IngestMapper.primaryFlags(all))

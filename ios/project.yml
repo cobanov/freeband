@@ -39,6 +39,13 @@ targets:
           UIApplicationSupportsMultipleScenes: false
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
         UIRequiredDeviceCapabilities: [bluetooth-le]
+        # A zip shared to Freeband from Files or Mail opens the import screen. iOS hands over a copy.
+        LSSupportsOpeningDocumentsInPlace: false
+        CFBundleDocumentTypes:
+          - CFBundleTypeName: Zip archive
+            CFBundleTypeRole: Viewer
+            LSHandlerRank: Alternate
+            LSItemContentTypes: [public.zip-archive]
         # Stay connected (docs/STAY-CONNECTED.md): Bluetooth events in the background, and ringing for Find Phone.
         # fetch: background refresh runs a sync (AppModel.registerBackgroundRefresh).
         UIBackgroundModes: [bluetooth-central, audio, fetch]

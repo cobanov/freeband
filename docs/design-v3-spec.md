@@ -203,7 +203,7 @@ HEALTH MONITORING                        FREEBAND SETTINGS
 │ │1 min uses the most battery.  │       │ │Webhooks     2 active      › │
 │ │High heart rate alert 120 bpm │       │ │Shortcuts & Siri           › │
 │ │├──┼──●──┼──┼──┤ Off 100…150  │       │ Data                           │
-│ │Low heart rate alert     Off  │       │ │Export CSV · Export JSON      │
+│ │Low heart rate alert     Off  │       │ │Import and backup           › │
 │ │●──┼──┼──┤  Off 40 45 50      │       │ │Delete data on this phone     │
 │ │Sleep tracking with HR   [●]  │       │ Appearance                     │
 │ Blood oxygen: All day [●],     │       │ │[ System | Light | Dark ]     │

@@ -111,11 +111,23 @@ private struct TodayContent: View {
         return [.steps: totals.reduce(0, +) / Double(totals.count)]
     }
 
-    /// The shown day's minute file, for the day trace.
-    private var dayMinutes: MinuteSeries? {
+    private var dayRow: MinuteDay? {
         let id = band.id
         let index = day.index
-        return (try? context.fetch(FetchDescriptor<MinuteDay>(predicate: #Predicate { $0.bandID == id && $0.dayIndex == index })))?.first?.series
+        return (try? context.fetch(FetchDescriptor<MinuteDay>(predicate: #Predicate { $0.bandID == id && $0.dayIndex == index })))?.first
+    }
+
+    /// The shown day's minute file, for the day trace.
+    private var dayMinutes: MinuteSeries? { dayRow?.series }
+
+    /// How much of the shown day came with an import: nil for none, true for a part.
+    private var partlyImported: Bool? {
+        let row = dayRow
+        let imported = [row?.isImported,
+                        history.summary(day).map { ImportSource.isImported($0.sourceFileID) },
+                        history.mainSleep(day).map { ImportSource.isImported($0.sourceFileID) }].compactMap { $0 }
+        guard imported.contains(true) || row?.hasImported == true else { return nil }
+        return imported.contains(false)
     }
 
     /// The newest heart rate of the shown day, wherever it came from: a measurement started on
@@ -169,6 +181,7 @@ private struct TodayContent: View {
             VStack(alignment: .leading, spacing: FBSpace.l) {
                 VStack(alignment: .leading, spacing: FBSpace.xs) {
                     header
+                    if let partlyImported { ImportedLabel(partly: partlyImported) }
                     Button { router.tab = .band } label: {
                         StatusLine(name: band.shortName, battery: BandPresentation.battery(link, band),
                                    state: BandPresentation.statusState(link, band), lastSync: band.lastSyncAt,

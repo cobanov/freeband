@@ -122,6 +122,7 @@ struct WorkoutDetailView: View {
                     Text([FBFormat.dayTitle(w.start), FBFormat.span(w.start, w.end)].joined(separator: " · "))
                         .textStyle(.subhead)
                         .foregroundStyle(.textSecondary)
+                    if ImportSource.isImported(w.sourceFileID) { ImportedLabel() }
                     group(nil, [
                         (String(localized: "Duration"), w.durationText),
                         (String(localized: "Distance"), w.distanceText),

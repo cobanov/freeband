@@ -239,7 +239,7 @@ struct TimedValue: Equatable, Codable, Sendable {
 
 /// RR intervals that arrived in one packet; `tsRaw` is the packet's i64 time stamp whose unit
 /// is not settled (docs/ACTIVITY.md 6.3.2), see HRV.resolveStart.
-struct RRSegment: Equatable, Sendable {
+struct RRSegment: Codable, Equatable, Sendable {
     var tsRaw: Int64
     var intervalsMs: [Int]
 

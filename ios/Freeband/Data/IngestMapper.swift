@@ -28,7 +28,7 @@ struct MinuteDayDraft: Equatable, Sendable {
 }
 
 /// The band's own daily summary (file kind daily_summary).
-struct DaySummaryDraft: Equatable, Sendable {
+struct DaySummaryDraft: Codable, Equatable, Sendable {
     var day: DayKey
     var tzOffsetMinutes: Int
     var sourceFileID: String
@@ -62,9 +62,11 @@ enum SleepSourceKind: String, Codable, Sendable {
     case details
     /// ACTIVITY / SLEEP_STAGES file: phase changes only.
     case stages
+    /// From a Mi Fitness data copy (MiFitnessExport.swift), not from the band.
+    case imported
 }
 
-struct SleepDraft: Equatable, Sendable {
+struct SleepDraft: Codable, Equatable, Sendable {
     var sourceFileID: String
     var kind: SleepSourceKind
     var fileVersion: Int
@@ -110,7 +112,7 @@ struct SleepDraft: Equatable, Sendable {
     }
 }
 
-struct ManualReadingDraft: Equatable, Sendable {
+struct ManualReadingDraft: Codable, Equatable, Sendable {
     var sourceFileID: String
     var ts: Date
     var day: DayKey
@@ -121,7 +123,7 @@ struct ManualReadingDraft: Equatable, Sendable {
 
 /// One workout, from its summary file (docs/ACTIVITY.md 6.6). Nil = the band has no such field
 /// for this sport or wrote 0 for it. Pace in s/km (`paceBest` the fastest), speed in km/h.
-struct WorkoutDraft: Equatable, Sendable {
+struct WorkoutDraft: Codable, Equatable, Sendable {
     var sourceFileID: String
     var sport: String
     var start: Date
@@ -262,6 +264,23 @@ enum IngestMapper {
         return days.keys.sorted().compactMap { day in days[day].map { MinuteDayDraft(series: $0, sourceFileIDs: [hex]) } }
     }
 
+    /// The same with the day from a Mi Fitness copy, which only fills minutes no file has a record for.
+    static func mergeMinuteParts(_ parts: [MinuteDayDraft], imported: MinuteDayDraft?) -> MinuteDayDraft? {
+        guard let imported else { return mergeMinuteParts(parts) }
+        guard !parts.isEmpty else { return imported }
+        guard var merged = mergeMinuteParts(parts), merged.day == imported.day else { return nil }
+        let s = imported.series
+        for i in 0 ..< MinuteSeries.slots where s.hasRecord(i) && !merged.series.hasRecord(i) {
+            merged.series.steps[i] = s.steps[i]
+            merged.series.heartRate[i] = s.heartRate[i]
+            merged.series.kcal[i] = s.kcal[i]
+            merged.series.distance[i] = s.distance[i]
+            merged.series.activityLevel[i] = s.activityLevel[i]
+        }
+        merged.sourceFileIDs += imported.sourceFileIDs
+        return merged
+    }
+
     /// Joins the parts of one day from several files. Parts are applied in file order (by the
     /// id's time stamp); a later file overwrites a minute only where it has a value. Nil when
     /// the parts are empty or for different days.
@@ -393,19 +412,21 @@ enum IngestMapper {
     }
 
     /// Two drafts describe the same sleep when they share the bed time or overlap by more than
-    /// half of the shorter one.
+    /// half of the shorter one; an imported one and one of the band's when they overlap at all.
     static func sameSleep(_ a: SleepDraft, _ b: SleepDraft) -> Bool {
         if a.bedTime == b.bedTime { return true }
         let overlap = min(a.wakeTime, b.wakeTime).timeIntervalSince(max(a.bedTime, b.bedTime))
+        if (a.kind == .imported) != (b.kind == .imported) { return overlap > 0 }
         let shorter = min(a.wakeTime.timeIntervalSince(a.bedTime), b.wakeTime.timeIntervalSince(b.bedTime))
         return overlap > 0 && overlap > shorter / 2
     }
 
-    /// Merge rule (plan section 6): a sleep details file beats a sleep stages file; between files
-    /// of the same kind the later wake time wins (same bed time, growing wake time: the newest
-    /// file of the night); then the longer one; then the larger source id, so the choice is stable.
+    /// Merge rule (plan section 6): the band's files beat an import; a sleep details file beats a
+    /// sleep stages file; between files of the same kind the later wake time wins (same bed time,
+    /// growing wake time: the newest file of the night); then the longer one; then the larger
+    /// source id, so the choice is stable.
     static func better(_ a: SleepDraft, than b: SleepDraft) -> Bool {
-        if a.kind != b.kind { return a.kind == .details }
+        if a.kind != b.kind { return b.kind == .imported || (a.kind == .details && b.kind == .stages) }
         if a.wakeTime != b.wakeTime { return a.wakeTime > b.wakeTime }
         if a.bedTime != b.bedTime { return a.bedTime < b.bedTime }
         return a.sourceFileID > b.sourceFileID
@@ -413,8 +434,18 @@ enum IngestMapper {
 
     /// For each draft: true when no draft describing the same sleep beats it.
     static func primaryFlags(_ sleeps: [SleepDraft]) -> [Bool] {
-        sleeps.indices.map { i in
-            !sleeps.indices.contains { j in j != i && sameSleep(sleeps[i], sleeps[j]) && better(sleeps[j], than: sleeps[i]) }
+        // Only sleeps that share a bed time or overlap can be the same one, so in order of bed time
+        // each is compared until the first that starts after it ends: an import can bring hundreds.
+        var flags = [Bool](repeating: true, count: sleeps.count)
+        let order = sleeps.indices.sorted { sleeps[$0].bedTime < sleeps[$1].bedTime }
+        for (n, i) in order.enumerated() {
+            for j in order[(n + 1)...] {
+                guard sleeps[j].bedTime < sleeps[i].wakeTime || sleeps[j].bedTime == sleeps[i].bedTime else { break }
+                guard sameSleep(sleeps[i], sleeps[j]) else { continue }
+                if better(sleeps[j], than: sleeps[i]) { flags[i] = false }
+                if better(sleeps[i], than: sleeps[j]) { flags[j] = false }
+            }
         }
+        return flags
     }
 }

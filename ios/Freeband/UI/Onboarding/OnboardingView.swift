@@ -7,6 +7,8 @@ import UniformTypeIdentifiers
 struct OnboardingView: View {
     @AppStorage("onboarded") private var onboarded = false
     @EnvironmentObject private var session: AppSession
+    @EnvironmentObject private var router: AppRouter
+    @State private var restoring = false
     @State private var step = 1
     @State private var added: [Band] = []
 
@@ -17,7 +19,7 @@ struct OnboardingView: View {
                 .padding(.top, FBSpace.s)
             Group {
                 switch step {
-                case 1: WelcomeStep(next: { step = 2 }, demo: { session.setDemo(true) })
+                case 1: WelcomeStep(next: { step = 2 }, demo: { session.setDemo(true) }, restore: { restoring = true })
                 case 2: KeyImportStep { bands in added = bands; step = 3 }
                 default: ConnectStep(bands: added) { onboarded = true }
                 }
@@ -27,6 +29,17 @@ struct OnboardingView: View {
         .fbStateAnimation(step)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .background(.canvas)
+        .sheet(isPresented: $restoring) {
+            RestoreSheet {
+                restoring = false
+                step = 2
+            } later: {
+                restoring = false
+                onboarded = true
+            }
+        }
+        .onAppear { if !router.openedFiles.isEmpty { restoring = true } }
+        .onChange(of: router.openedFiles) { _, files in if !files.isEmpty { restoring = true } }
     }
 }
 
@@ -64,6 +77,7 @@ private struct StepTitle: View {
 private struct WelcomeStep: View {
     let next: () -> Void
     let demo: () -> Void
+    let restore: () -> Void
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
@@ -94,6 +108,14 @@ private struct WelcomeStep: View {
                             .fixedSize(horizontal: false, vertical: true)
                     }
                     .accessibilityElement(children: .combine)
+                }
+                VStack(alignment: .leading, spacing: FBSpace.xxs) {
+                    Button(String(localized: "Bring my data over"), action: restore)
+                        .buttonStyle(.fbTertiary)
+                    Text("Used Freeband before? Bring everything from another iPhone or a backup.")
+                        .textStyle(.subhead)
+                        .foregroundStyle(.textSecondary)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
                 VStack(alignment: .leading, spacing: FBSpace.xxs) {
                     Button(String(localized: "Try with demo data"), action: demo)

@@ -82,6 +82,17 @@ struct RootView: View {
             }
         }
         .environmentObject(router)
+        .onOpenURL { url in
+            PickedFiles.clearInbox(except: url)
+            // Without a band only a Freeband backup can be read; before setup the first screen takes it.
+            guard url.isFileURL, !session.isDemo, onboarded && !bands.isEmpty || FreebandBackup.isBackup(url) else {
+                return PickedFiles.discard([url])
+            }
+            guard onboarded else { return router.openedFiles = [url] }
+            router.showsLive = false
+            router.addingBand = false
+            router.open(url)
+        }
         .tint(.textPrimary)
         .preferredColorScheme(AppearanceSetting(rawValue: appearance)?.colorScheme)
         .onChange(of: scenePhase) { _, phase in
@@ -90,6 +101,7 @@ struct RootView: View {
             if phase == .active && !model.checkingApps {
                 model.refreshSharedLocation()
                 autoSync()
+                model.updateFromFolder()
                 // A held session waiting out a retry opens now (after the sync, if one started).
                 model.updateHold()
             }
