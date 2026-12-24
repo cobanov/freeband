@@ -1,34 +1,52 @@
 import Foundation
 import SwiftData
 
-/// Everything Freeband keeps, written to one file and read back (docs/BACKUP.md).
+/// Everything Freeband keeps, written to one file and read back (docs/BACKUP.md), or written for
+/// other programs (docs/API.md).
 @MainActor
 extension AppModel {
-    /// Where the file waits for the share sheet. It holds unlocked health data, so it goes when the
+    /// Where a file waits for the share sheet. It holds unlocked health data, so it goes when the
     /// sheet closes, and at the next launch should that not have happened.
-    private static var backupFolder: URL { FileManager.default.temporaryDirectory.appendingPathComponent("backup", isDirectory: true) }
+    private static func folder(_ name: String) -> URL { FileManager.default.temporaryDirectory.appendingPathComponent(name, isDirectory: true) }
 
-    static func discardBackupFile() { try? FileManager.default.removeItem(at: backupFolder) }
+    static func discardBackupFile() { try? FileManager.default.removeItem(at: folder("backup")) }
+
+    static func discardExportFile() { try? FileManager.default.removeItem(at: folder("export")) }
 
     func startBackup() {
-        backupExport.run(explain: Self.backupProblem) { [weak self] progress in
+        make(in: "backup", named: "freeband-backup", with: backupExport) { model, url, progress in
+            guard !model.isDemo else { throw CancellationError() }
+            try await BackupStore(context: model.context).write(to: url, app: Payload.appVersion, profile: .load(), progress: progress)
+        }
+    }
+
+    func startExport(_ format: DataExport.Format) {
+        make(in: "export", named: "freeband-\(format.rawValue)", with: dataExport) { model, url, progress in
+            try await DataExport(context: model.context).write(format, to: url, app: Payload.appVersion, progress: progress)
+        }
+    }
+
+    private func make(in name: String, named file: String, with job: FileJob<URL>,
+                      _ write: @escaping @MainActor (AppModel, URL, @escaping @MainActor (Double) -> Void) async throws -> Void) {
+        job.run(explain: Self.backupProblem) { [weak self] progress in
             // Scores are gone for a moment while files are parsed again.
-            guard let self, !self.ingestBusy, !self.isDemo else { throw CancellationError() }
+            guard let self, !self.ingestBusy else { throw CancellationError() }
             self.ingestBusy = true
             defer { self.ingestBusy = false }
-            Self.discardBackupFile()
-            try FileManager.default.createDirectory(at: Self.backupFolder, withIntermediateDirectories: true)
+            let folder = Self.folder(name)
+            try? FileManager.default.removeItem(at: folder)
+            try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
             let day = DayKey.current().string
-            let url = Self.backupFolder.appendingPathComponent("freeband-backup-\(day).zip")
+            let url = folder.appendingPathComponent("\(file)-\(day).zip")
             let started = Date()
             do {
-                try await BackupStore(context: self.context).write(to: url, app: Payload.appVersion, profile: .load(), progress: progress)
+                try await write(self, url, progress)
             } catch {
-                Self.discardBackupFile()
+                try? FileManager.default.removeItem(at: folder)
                 throw error
             }
             let size = (try? FileManager.default.attributesOfItem(atPath: url.path)[.size] as? Int) ?? 0
-            self.link.note(String(format: "backup: %d KB written in %.1f s", size / 1024, Date().timeIntervalSince(started)))
+            self.link.note(String(format: "\(name): %d KB written in %.1f s", size / 1024, Date().timeIntervalSince(started)))
             return url
         }
     }

@@ -53,17 +53,39 @@ enum Payload {
     // rejects a whole body when one field is out of range, so values outside the documented
     // ranges are left out (optional fields) or sent as null (nullable fields), never as-is.
 
-    /// One record per non-empty minute (steps > 0 or any reading); `ts` is the minute's start (UTC).
+    /// What a `minute` record says, as numbers: an export writes hundreds of thousands of them.
+    struct Minute: Equatable, Sendable {
+        /// Minute of the series' day.
+        var slot: Int
+        var steps: Int
+        var heartRate: Int?
+        var spo2: Int?
+        var stress: Int?
+        var kcal: Int?
+        var distance: Int?
+    }
+
+    /// The non-empty minutes (steps > 0 or any reading).
+    static func minutes(_ s: MinuteSeries) -> [Minute] {
+        (0 ..< MinuteSeries.slots).compactMap { i in
+            func within(_ v: Int?, _ range: ClosedRange<Int>) -> Int? { v.flatMap { range.contains($0) ? $0 : nil } }
+            let m = Minute(slot: i, steps: within(s.steps[i], 0 ... 1000) ?? 0, heartRate: ValidRange.hr(s.heartRate[i]),
+                           spo2: ValidRange.spo2(s.spo2[i]), stress: ValidRange.stress(s.stress[i]),
+                           kcal: within(s.kcal[i], 0 ... 100), distance: within(s.distance[i], 0 ... 1000))
+            return m.steps > 0 || m.heartRate != nil || m.spo2 != nil || m.stress != nil || m.kcal != nil || m.distance != nil ? m : nil
+        }
+    }
+
+    /// One record per non-empty minute; `ts` is the minute's start (UTC).
     static func minuteRecords(_ s: MinuteSeries) -> [[String: Any]] {
-        (0 ..< MinuteSeries.slots).compactMap { i -> [String: Any]? in
-            let steps = s.steps[i].flatMap { (0 ... 1000).contains($0) ? $0 : nil } ?? 0
-            var r: [String: Any] = ["type": "minute", "ts": iso.string(from: s.time(ofMinute: i)), "steps": steps]
-            if let v = ValidRange.hr(s.heartRate[i]) { r["heart_rate"] = v }
-            if let v = ValidRange.spo2(s.spo2[i]) { r["spo2"] = v }
-            if let v = s.stress[i], ValidRange.stress.contains(v) { r["stress"] = v }
-            if let v = s.kcal[i], (0 ... 100).contains(v) { r["active_calories"] = v }
-            if let v = s.distance[i], (0 ... 1000).contains(v) { r["distance_m"] = v }
-            return steps > 0 || r.count > 3 ? r : nil
+        minutes(s).map { m in
+            var r: [String: Any] = ["type": "minute", "ts": iso.string(from: s.time(ofMinute: m.slot)), "steps": m.steps]
+            r["heart_rate"] = m.heartRate
+            r["spo2"] = m.spo2
+            r["stress"] = m.stress
+            r["active_calories"] = m.kcal
+            r["distance_m"] = m.distance
+            return r
         }
     }
 
@@ -135,6 +157,40 @@ enum Payload {
             "contributors": s.result.map(contributors) ?? [],
             "algo": "freeband-score/\(s.algoVersion)",
         ]
+    }
+
+    /// One workout with the values of its page; `ts` is the start. Only exported so far.
+    static func workoutRecord(_ w: Workout) -> [String: Any] {
+        func two(_ v: Double?) -> Double? { v.flatMap { $0.isFinite ? ($0 * 100).rounded() / 100 : nil } }
+        var r: [String: Any] = ["type": "workout", "ts": iso.string(from: w.start), "end": iso.string(from: w.end), "sport": w.sport,
+                                "active_s": w.activeSeconds]
+        r["distance_m"] = w.distanceMeters
+        r["steps"] = w.steps
+        r["active_calories"] = w.calories
+        r["total_calories"] = w.totalCalories
+        r["hr_avg"] = w.hrAvg
+        r["hr_max"] = w.hrMax
+        r["hr_min"] = w.hrMin
+        r["pace_avg"] = w.paceAvg
+        r["pace_best"] = w.paceBest
+        r["speed_avg"] = two(w.speedAvg)
+        r["speed_max"] = two(w.speedMax)
+        r["cadence_avg"] = w.cadenceAvg
+        r["cadence_max"] = w.cadenceMax
+        r["aerobic_effect"] = two(w.aerobicEffect)
+        r["anaerobic_effect"] = two(w.anaerobicEffect)
+        r["vo2max"] = w.vo2max
+        r["recovery_h"] = w.recoveryHours
+        r["load"] = w.load
+        r["vitality"] = w.vitality
+        return r
+    }
+
+    /// One measurement outside the minutes; a temperature in °C. Only exported so far.
+    static func readingRecord(_ m: ManualReading) -> [String: Any] {
+        var r: [String: Any] = ["type": "reading", "ts": iso.string(from: m.ts), "kind": m.kind, "value": m.value]
+        if let celsius = m.celsius { r["value"] = (celsius * 100).rounded() / 100 }
+        return r
     }
 
     private static func level(_ raw: String) -> String { ConfidenceLevel(rawValue: raw)?.rawValue ?? "none" }
@@ -250,42 +306,6 @@ enum WebhookSender {
         } catch {
             return error.localizedDescription
         }
-    }
-}
-
-/// CSV and JSON exports of everything stored on the phone.
-enum Exporter {
-    static func write(csv samples: [Sample], bands: [Band]) throws -> URL {
-        let names = Dictionary(uniqueKeysWithValues: bands.map { ($0.id, $0.name) })
-        var lines = ["device_id,device_name,type,ts,steps,calories,heart_rate,standing_hours,battery"]
-        for s in samples.sorted(by: { $0.ts < $1.ts }) {
-            let name = (names[s.bandID] ?? "").replacingOccurrences(of: "\"", with: "\"\"")
-            lines.append([s.bandID.uuidString, "\"\(name)\"", s.kind, Payload.iso.string(from: s.ts),
-                          "\(s.steps)", "\(s.calories)", "\(s.heartRate)", "\(s.standingHours)", "\(s.level)"]
-                .joined(separator: ","))
-        }
-        return try save(Data(lines.joined(separator: "\n").utf8), ext: "csv")
-    }
-
-    static func write(json samples: [Sample], bands: [Band]) throws -> URL {
-        let body: [String: Any] = [
-            "schema": "freeband.v1",
-            "exported_at": Payload.iso.string(from: Date()),
-            "devices": bands.map { ["id": $0.id.uuidString, "name": $0.name, "model": $0.model] },
-            "samples": samples.sorted { $0.ts < $1.ts }.map { s -> [String: Any] in
-                var row = Payload.sample(SampleDraft(sample: s))
-                row["device_id"] = s.bandID.uuidString
-                return row
-            },
-        ]
-        return try save(try JSONSerialization.data(withJSONObject: body, options: [.prettyPrinted, .sortedKeys]), ext: "json")
-    }
-
-    private static func save(_ data: Data, ext: String) throws -> URL {
-        let day = Date().formatted(.iso8601.year().month().day())
-        let url = FileManager.default.temporaryDirectory.appendingPathComponent("freeband-\(day).\(ext)")
-        try data.write(to: url, options: .completeFileProtection)
-        return url
     }
 }
 

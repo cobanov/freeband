@@ -28,7 +28,7 @@ final class HealthHistory {
         for s in scores { byDay[s.dayIndex] = s }
         self.scores = byDay
         var sums: [Int: DaySummary] = [:]
-        for s in summaries where (s.steps ?? -1) >= (sums[s.dayIndex]?.steps ?? -1) { sums[s.dayIndex] = s }
+        for s in summaries where ShownDay.counts(s, over: sums[s.dayIndex]) { sums[s.dayIndex] = s }
         self.summaries = sums
         self.sleeps = Dictionary(grouping: sleeps, by: \.dayIndex)
     }
@@ -57,7 +57,7 @@ final class HealthHistory {
 
     /// The night that ends on `day`: the longest primary sleep that is not a nap.
     func mainSleep(_ day: DayKey) -> SleepRecord? {
-        (sleeps[day.index] ?? []).filter { !$0.isNap }.max { $0.wakeTime.timeIntervalSince($0.bedTime) < $1.wakeTime.timeIntervalSince($1.bedTime) }
+        ShownDay.mainSleep(sleeps[day.index] ?? [])
     }
 
     func naps(_ day: DayKey) -> [SleepRecord] {
@@ -71,11 +71,11 @@ final class HealthHistory {
     }
 
     func sleepMinutes(_ day: DayKey) -> Double? {
-        result(day)?.sleep.metrics?.totalSleepMinutes ?? mainSleep(day)?.totalSleepMinutes.map(Double.init)
+        ShownDay.sleepMinutes(result(day), mainSleep(day))
     }
 
     func activeMinutes(_ day: DayKey) -> Int? {
-        result(day)?.strain.map { $0.zoneMinutes.dropFirst().reduce(0, +) }
+        ShownDay.activeMinutes(result(day))
     }
 
     func score(_ kind: ScoreKind, _ day: DayKey) -> Double? {
@@ -102,9 +102,9 @@ final class HealthHistory {
         case .sleepScore: score(.sleep, day)
         case .strain: score(.strain, day)
         case .sleepHours: sleepMinutes(day).map { $0 / 60 }
-        case .restingHeartRate: score(day)?.rhr ?? ValidRange.hr(summary(day)?.hrResting).map(Double.init)
+        case .restingHeartRate: ShownDay.restingHR(score(day), summary(day))
         case .steps: summary(day)?.steps.map(Double.init)
-        case .bloodOxygen: result(day)?.spo2?.average ?? ValidRange.spo2(summary(day)?.spo2Avg).map(Double.init)
+        case .bloodOxygen: ShownDay.bloodOxygen(result(day), summary(day))
         case .stress: result(day)?.stress?.average ?? ValidRange.stress(summary(day)?.stressAvg).map(Double.init)
         case .activeMinutes: activeMinutes(day).map(Double.init)
         }

@@ -43,6 +43,9 @@ cd ios/tests/ingest/store && F=../../../Freeband && swiftc -D DEBUG stub.swift $
 # the Mi Fitness import: the reference makes made-up copies (needs `zip`), and a Mi Fitness folder, then checks what the app's code read from them
 cd ios/tests/mifitness && F=../../Freeband && python3 mifitness_ref.py make /tmp/mifit-sample && swiftc -O $F/Band/ActivityFiles.swift $F/Analytics/*.swift $F/Data/IngestMapper.swift $F/Data/MiFitnessExport.swift $F/Data/ZipArchive.swift $F/Data/MiFitnessCopy.swift $F/Data/MiFitnessFolder.swift $F/Data/SignedCopy.swift main.swift -o /tmp/mifit && /tmp/mifit /tmp/mifit-sample | python3 mifitness_ref.py check /tmp/mifit-sample
 
+# the CSV and JSON export: made-up stores written with the app's code, against a second reading of the stored rows in Python. TZ=Europe/Berlin: the days it expects are Berlin's.
+cd ios/tests/export && F=../../Freeband && swiftc -O -D DEBUG ../ingest/store/stub.swift $F/Band/ActivityFiles.swift $F/Analytics/*.swift $F/Data/*.swift $F/App/DemoData.swift $F/Integrations/*.swift main.swift -o /tmp/export && TZ=Europe/Berlin /tmp/export /tmp/export-sample | python3 export_ref.py check /tmp/export-sample
+
 # analytics
 cd ios/tests/analytics && swiftc ../../Freeband/Analytics/*.swift main.swift -o /tmp/an && /tmp/an
 

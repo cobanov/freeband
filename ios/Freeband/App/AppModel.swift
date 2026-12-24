@@ -78,6 +78,8 @@ final class AppModel: ObservableObject {
     let dataImport = FileJob<DataImported>()
     /// The backup being written: its file, to share.
     let backupExport = FileJob<URL>()
+    /// The files for other programs.
+    let dataExport = FileJob<URL>()
     /// Mi Fitness's folder on this iPhone, once chosen (AppModel+MiFitnessFolder.swift).
     @Published var miFitnessFolder: ChosenFolder? {
         didSet { if !isDemo { ChosenFolder.save(miFitnessFolder) } }
@@ -163,6 +165,7 @@ final class AppModel: ObservableObject {
         AppModel.shared = self
         if !isDemo {
             Self.discardBackupFile()
+            Self.discardExportFile()
             // At launch, also when iOS relaunches the app in the background for the held session.
             // The log line marks a new process: what came before it in the log is gone.
             link.note("— app started")

@@ -122,12 +122,7 @@ private struct TodayContent: View {
 
     /// How much of the shown day came with an import: nil for none, true for a part.
     private var partlyImported: Bool? {
-        let row = dayRow
-        let imported = [row?.isImported,
-                        history.summary(day).map { ImportSource.isImported($0.sourceFileID) },
-                        history.mainSleep(day).map { ImportSource.isImported($0.sourceFileID) }].compactMap { $0 }
-        guard imported.contains(true) || row?.hasImported == true else { return nil }
-        return imported.contains(false)
+        ShownDay.partlyImported(minutes: dayRow, summary: history.summary(day), night: history.mainSleep(day))
     }
 
     /// The newest heart rate of the shown day, wherever it came from: a measurement started on

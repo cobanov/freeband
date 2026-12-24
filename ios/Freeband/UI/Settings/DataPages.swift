@@ -94,50 +94,57 @@ struct DataInView: View {
     }
 }
 
-/// What to save: everything, or the readings for another program.
+/// What to save: everything for Freeband, or every day for another program.
 struct DataOutView: View {
-    @Environment(\.modelContext) private var context
-    @Query(sort: \Band.addedAt) private var bands: [Band]
+    @EnvironmentObject private var model: AppModel
+
+    var body: some View { DataOutPage(job: model.dataExport) }
+}
+
+private struct DataOutPage: View {
+    @ObservedObject var job: FileJob<URL>
+
+    @EnvironmentObject private var model: AppModel
     @State private var share: ShareItem?
-    @State private var problem: String?
 
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: FBSpace.s) {
-                PageTitle(String(localized: "What do you need?"))
-                if let problem { ProblemLabel(text: problem) }
-                NavigationLink(value: Route.fullBackup) {
-                    ChoiceCard(title: String(localized: "Full backup"), detail: String(localized: "Everything, to bring back into Freeband."), systemImage: "externaldrive")
+                if case .running(let done) = job.state {
+                    WorkingView(title: String(localized: "Making the file…"), done: done)
+                } else {
+                    PageTitle(String(localized: "What do you need?"))
+                    if case .failed(let text) = job.state { ProblemLabel(text: text) }
+                    NavigationLink(value: Route.fullBackup) {
+                        ChoiceCard(title: String(localized: "Full backup"), detail: String(localized: "Everything, to bring back into Freeband."), systemImage: "externaldrive")
+                    }
+                    .buttonStyle(.plain)
+                    file(.csv, String(localized: "All days as CSV"), String(localized: "Days, minutes, sleep, scores and workouts. For a spreadsheet."), icon: "tablecells")
+                    file(.json, String(localized: "All days as JSON"), String(localized: "The same in one file, for other apps."), icon: "curlybraces")
+                    Footnote(String(localized: "CSV and JSON come in a zip file. Imported days are marked."))
+                    Footnote(String(localized: "These files aren't locked. Keep them somewhere only you can open."))
                 }
-                .buttonStyle(.plain)
-                Button { export { try Exporter.write(csv: allSamples(), bands: bands) } } label: {
-                    ChoiceCard(title: String(localized: "Readings as CSV"), detail: String(localized: "For a spreadsheet."), systemImage: "tablecells")
-                }
-                .buttonStyle(.plain)
-                Button { export { try Exporter.write(json: allSamples(), bands: bands) } } label: {
-                    ChoiceCard(title: String(localized: "Readings as JSON"), detail: String(localized: "For other apps."), systemImage: "curlybraces")
-                }
-                .buttonStyle(.plain)
-                Footnote(String(localized: "These files aren't locked. Keep them somewhere only you can open."))
             }
             .padding(.horizontal, FBSpace.gutter)
             .padding(.bottom, FBSpace.xl)
         }
         .dataPage()
-        .sheet(item: $share) { ActivitySheet(items: $0.urls) }
+        .onAppear(perform: offer)
+        .onChange(of: job.isRunning) { offer() }
+        .sheet(item: $share, onDismiss: AppModel.discardExportFile) { ActivitySheet(items: $0.urls) }
     }
 
-    private func allSamples() -> [Sample] {
-        (try? context.fetch(FetchDescriptor<Sample>(sortBy: [SortDescriptor(\.ts)]))) ?? []
+    private func file(_ format: DataExport.Format, _ title: String, _ detail: String, icon: String) -> some View {
+        Button { model.startExport(format) } label: { ChoiceCard(title: title, detail: detail, systemImage: icon) }
+            .buttonStyle(.plain)
+            .disabled(model.ingestBusy)
     }
 
-    private func export(_ make: () throws -> URL) {
-        do {
-            share = ShareItem(urls: [try make()])
-            problem = nil
-        } catch {
-            problem = String(localized: "Couldn't export: \(error.localizedDescription)")
-        }
+    /// The finished file goes straight to the share sheet, once.
+    private func offer() {
+        guard case .done(let url) = job.state else { return }
+        job.state = .idle
+        share = ShareItem(urls: [url])
     }
 }
 

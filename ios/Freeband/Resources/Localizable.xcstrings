@@ -1243,16 +1243,6 @@
         }
       }
     },
-    "Couldn't export: %@": {
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Dışa aktarılamadı: %@"
-          }
-        }
-      }
-    },
     "Couldn't get the file list. Records come with the next sync.": {
       "comment": "Partial sync",
       "localizations": {
@@ -8689,46 +8679,6 @@
         }
       }
     },
-    "Readings as CSV": {
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "CSV olarak ölçümler"
-          }
-        }
-      }
-    },
-    "For a spreadsheet.": {
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Hesap tablosu için."
-          }
-        }
-      }
-    },
-    "Readings as JSON": {
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "JSON olarak ölçümler"
-          }
-        }
-      }
-    },
-    "For other apps.": {
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Diğer uygulamalar için."
-          }
-        }
-      }
-    },
     "These files aren't locked. Keep them somewhere only you can open.": {
       "localizations": {
         "tr": {
@@ -9215,6 +9165,66 @@
           "stringUnit": {
             "state": "translated",
             "value": "Freeband bu dosyayı tanımıyor. Bir Freeband yedeği, Xiaomi'nin gönderdiği zip'i ya da Mi Fitness'ın DataBase klasörünün zip'ini seç."
+          }
+        }
+      }
+    },
+    "Making the file…": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dosya oluşturuluyor…"
+          }
+        }
+      }
+    },
+    "All days as CSV": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "CSV olarak bütün günler"
+          }
+        }
+      }
+    },
+    "Days, minutes, sleep, scores and workouts. For a spreadsheet.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Günler, dakikalar, uyku, skorlar ve antrenmanlar. Hesap tablosu için."
+          }
+        }
+      }
+    },
+    "All days as JSON": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "JSON olarak bütün günler"
+          }
+        }
+      }
+    },
+    "The same in one file, for other apps.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aynısı tek dosyada, diğer uygulamalar için."
+          }
+        }
+      }
+    },
+    "CSV and JSON come in a zip file. Imported days are marked.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "CSV ve JSON bir zip dosyasında gelir. İçe aktarılan günler işaretlidir."
           }
         }
       }
