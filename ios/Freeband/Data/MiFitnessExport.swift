@@ -46,8 +46,9 @@ struct ImportedDayDraft: Equatable, Sendable {
     var heartRate: Data
     var records: ImportedRecords
 
-    /// This day with `newer` over it: its values where it has any, ours where it doesn't. The same
-    /// copy again gives the same day.
+    /// This day with `newer` over it: its values where it has any, ours where it doesn't. Of a day
+    /// that is incomplete in one of the two, the fuller one's totals stay, whichever came first
+    /// (docs/MIFITNESS-EXPORT.md, section 7). The same copy again gives the same day.
     func merged(with newer: ImportedDayDraft) -> ImportedDayDraft {
         guard newer != self else { return self }
         var out = newer
@@ -55,10 +56,8 @@ struct ImportedDayDraft: Equatable, Sendable {
         out.distance = Self.over(distance, newer.distance, width: 2)
         out.kcal = Self.over(kcal, newer.kcal, width: 1)
         out.heartRate = Self.over(heartRate, newer.heartRate, width: 1)
-        out.records.summary = newer.records.summary ?? records.summary
-        let sleepIDs = Set(newer.records.sleeps.map(\.sourceFileID))
-        out.records.sleeps = (newer.records.sleeps + records.sleeps.filter { !sleepIDs.contains($0.sourceFileID) })
-            .sorted { $0.bedTime < $1.bedTime }
+        out.records.summary = Self.fuller(records.summary, newer.records.summary, newerIsFuller: newer.recordCount >= recordCount)
+        out.records.sleeps = Self.fuller(records.sleeps, newer.records.sleeps)
         let workoutIDs = Set(newer.records.workouts.map(\.sourceFileID))
         out.records.workouts = (newer.records.workouts + records.workouts.filter { !workoutIDs.contains($0.sourceFileID) })
             .sorted { $0.start < $1.start }
@@ -69,6 +68,45 @@ struct ImportedDayDraft: Equatable, Sendable {
         let moving = Set(newer.records.moving ?? []).union(records.moving ?? [])
         out.records.moving = moving.isEmpty ? nil : moving.sorted()
         return out
+    }
+
+    /// Totals, highs and lows only grow over a day, so the larger is the later. The rest is the
+    /// fuller day's.
+    private static func fuller(_ old: DaySummaryDraft?, _ new: DaySummaryDraft?, newerIsFuller: Bool) -> DaySummaryDraft? {
+        guard let old, let new else { return new ?? old }
+        var out = newerIsFuller ? new : old
+        let other = newerIsFuller ? old : new
+        func either(_ path: WritableKeyPath<DaySummaryDraft, Int?>, _ pick: (Int, Int) -> Int) {
+            guard let b = other[keyPath: path] else { return }
+            out[keyPath: path] = out[keyPath: path].map { pick($0, b) } ?? b
+        }
+        for path in [\DaySummaryDraft.steps, \.activeCalories, \.hrMax, \.stressMax, \.spo2Max] { either(path, max) }
+        for path in [\DaySummaryDraft.hrMin, \.stressMin, \.spo2Min] { either(path, min) }
+        either(\.standingMask) { $0 | $1 }
+        for path in [\DaySummaryDraft.hrResting, \.hrAvg, \.stressAvg, \.spo2Avg, \.trainingLoadDay, \.trainingLoadWeek, \.trainingLoadLevel,
+                     \.vitalityCurrent, \.vitalityLight, \.vitalityModerate, \.vitalityHigh] { either(path) { mine, _ in mine } }
+        return out
+    }
+
+    /// The sleeps of both. Of the same sleep (same bed time), and of two that overlap, the longer
+    /// stays: the other was read before the night was over.
+    private static func fuller(_ old: [SleepDraft], _ new: [SleepDraft]) -> [SleepDraft] {
+        func measured(_ s: SleepDraft) -> Int { s.hrValues.filter { $0 > 0 }.count }
+        func length(_ s: SleepDraft) -> TimeInterval { s.wakeTime.timeIntervalSince(s.bedTime) }
+        var out = old
+        for sleep in new {
+            if let i = out.firstIndex(where: { $0.sourceFileID == sleep.sourceFileID }) {
+                if (length(sleep), measured(sleep)) >= (length(out[i]), measured(out[i])) { out[i] = sleep }
+                continue
+            }
+            // Only against what was stored: one copy's own sleeps are left as they are.
+            let overlapping = old.filter { $0.bedTime < sleep.wakeTime && sleep.bedTime < $0.wakeTime }
+            guard overlapping.allSatisfy({ length($0) <= length(sleep) }) else { continue }
+            let gone = Set(overlapping.map(\.sourceFileID)).subtracting(new.map(\.sourceFileID))
+            out.removeAll { gone.contains($0.sourceFileID) }
+            out.append(sleep)
+        }
+        return out.sorted { $0.bedTime < $1.bedTime }
     }
 
     private static func over(_ old: Data, _ new: Data, width: Int) -> Data {
@@ -117,6 +155,8 @@ struct MiFitnessImport: Equatable, Sendable {
     /// Days Xiaomi's daily report has steps for, and on how many the minutes add up to the same.
     var reportedStepDays = 0
     var matchingStepDays = 0
+    /// From the database on the phone, not from a copy Xiaomi sent.
+    var isFromPhone = false
 
     var sleepCount: Int { days.reduce(0) { $0 + $1.records.sleeps.count } }
     var workoutCount: Int { days.reduce(0) { $0 + $1.records.workouts.count } }
@@ -271,6 +311,20 @@ struct MiFitnessExport {
 
     /// The current file's header has been read and is one Freeband knows.
     var knowsFile: Bool { table != nil }
+
+    enum RowKind {
+        case measured, dailyReport, workout
+    }
+
+    /// One row of the database Mi Fitness keeps on the phone: the copy's keys, times and JSON
+    /// (MiFitnessFolder.swift). No file has to be started for it.
+    mutating func take(_ kind: RowKind, key: ArraySlice<UInt8>, time: Int, json: ArraySlice<UInt8>) {
+        switch kind {
+        case .measured: takeMeasured(key: key, time: time, json: json)
+        case .dailyReport: takeReport(key: key, time: time, json: json)
+        case .workout: count(takeWorkout(key: String(decoding: key, as: UTF8.self), json: json))
+        }
+    }
 
     private enum Table {
         case fitness(key: Int, time: Int, value: Int)

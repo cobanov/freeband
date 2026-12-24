@@ -164,6 +164,88 @@ equal("cut short", read(changed(folder.appendingPathComponent("locked.zip")) { $
 equal("a byte changed in an open zip", read(changed(folder.appendingPathComponent("open.zip")) { $0[$0.count / 2] ^= 0x10 }), .failure(.damaged))
 equal("asks for a password", [zip("locked.zip"), zip("open.zip"), files("sample"), zip("other.zip")].map(MiFitnessCopy.needsPassword), [true, false, false, false])
 
+// MARK: - Mi Fitness's folder on the phone
+
+section("the folder")
+let phone = folder.appendingPathComponent("phone")
+func readFolder(_ path: String, after: DayKey? = nil) -> Result<MiFitnessImport, MiFitnessFolder.Failure> {
+    do {
+        return .success(try MiFitnessFolder.read(phone.appendingPathComponent(path), after: after, timeZone: TimeZone(secondsFromGMT: 0)!))
+    } catch let failure as MiFitnessFolder.Failure {
+        return .failure(failure)
+    } catch {
+        print("FAIL unexpected error \(error)")
+        exit(1)
+    }
+}
+func content(_ path: String) -> [String: Data] {
+    var out: [String: Data] = [:]
+    for name in (try? FileManager.default.subpathsOfDirectory(atPath: phone.appendingPathComponent(path).path)) ?? [] {
+        out[name] = (try? Data(contentsOf: phone.appendingPathComponent(path).appendingPathComponent(name))) ?? Data()
+    }
+    return out
+}
+let temporary = FileManager.default.temporaryDirectory.path
+func leftovers() -> Int { ((try? FileManager.default.contentsOfDirectory(atPath: temporary)) ?? []).filter { UUID(uuidString: $0) != nil }.count }
+let beforeReading = content("Mi Fitness"), leftBefore = leftovers()
+let fromFolder = readFolder("Mi Fitness")
+if case let .success(found) = fromFolder {
+    equal("the same days as the copy", found.days.map(\.day), sample.days.map(\.day))
+    for (a, b) in zip(found.days, sample.days) where a != b { check("day \(b.day) is as in the copy", false) }
+    equal("rows and unreadable rows", [found.rows, found.badRows, found.matchingStepDays], [sample.rows, sample.badRows, sample.matchingStepDays])
+} else {
+    check("Mi Fitness's folder", false, "\(fromFolder)")
+}
+equal("a folder further in", [readFolder("Mi Fitness/DataBase"), readFolder("Mi Fitness/DataBase/1000000001")], [fromFolder, fromFolder])
+check("nothing in the folder is changed", content("Mi Fitness") == beforeReading && beforeReading.count > 5)
+equal("no copy stays behind", leftovers(), leftBefore)
+for skipped in [3, 7] {
+    let after = sample.days[skipped].day
+    if case let .success(late) = readFolder("Mi Fitness", after: after) {
+        equal("only the days after \(after)", late.days, sample.days.filter { $0.day > after })
+    } else {
+        check("only the days after \(after)", false)
+    }
+}
+equal("nothing in the last days", (try? readFolder("Mi Fitness", after: DayKey(string: "2030-01-01")!).get())?.days.count, 0)
+equal("a new Mi Fitness", readFolder("new"), .failure(.noData))
+equal("a damaged database", readFolder("damaged"), .failure(.unreadable))
+equal("another folder", readFolder("Mi Fitness/Other"), .failure(.notTheFolder))
+equal("no folder", readFolder("nowhere"), .failure(.notTheFolder))
+equal("the folder as a zip", try? read(zip("database.zip")).get(), try? fromFolder.get())
+equal("which needs no password", MiFitnessCopy.needsPassword(zip("database.zip")), false)
+equal("a zip of a new Mi Fitness", read(zip("new.zip")), .failure(.emptyDatabase))
+equal("known as the phone's own", [try? fromFolder.get().isFromPhone, try? read(zip("database.zip")).get().isFromPhone, try? loose.get().isFromPhone], [true, true, false])
+equal("a zip of a damaged database", read(zip("damaged.zip")), .failure(.damaged))
+equal("nothing unpacked stays behind", leftovers(), leftBefore)
+let stamp = MiFitnessFolder.database(in: phone.appendingPathComponent("Mi Fitness"))?.stamp
+equal("the same database again", MiFitnessFolder.database(in: phone.appendingPathComponent("Mi Fitness/DataBase"))?.stamp, stamp)
+let wal = phone.appendingPathComponent("Mi Fitness/DataBase/1000000001/xx/1000000001.db-wal")
+try FileManager.default.setAttributes([.modificationDate: Date()], ofItemAtPath: wal.path)
+check("a new row changes it", stamp != nil && MiFitnessFolder.database(in: phone.appendingPathComponent("Mi Fitness"))?.stamp != stamp)
+
+// MARK: - copies of the app that can't open a folder
+
+section("how the app was signed")
+/// A made-up provisioning profile: a property list in the middle of other bytes.
+func profile(_ id: String) -> Data {
+    let list = """
+    <?xml version="1.0" encoding="UTF-8"?>
+    <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+    <plist version="1.0"><dict><key>Name</key><string>Made up</string>
+    <key>Entitlements</key><dict><key>application-identifier</key><string>\(id)</string></dict></dict></plist>
+    """
+    return Data([0x30, 0x82, 0xFF, 0x00]) + Data(list.utf8) + Data([0x00, 0xA0, 0xFE])
+}
+func opens(_ profile: Data?) -> Bool { SignedCopy.matches(bundleID: "com.example.app", profile: profile) }
+equal("from the App Store or TestFlight", opens(nil), true)
+equal("signed with its own id", opens(profile("ABCDE12345.com.example.app")), true)
+equal("for any app, or any of one maker", [opens(profile("ABCDE12345.*")), opens(profile("ABCDE12345.com.example.*"))], [true, true])
+equal("signed with another id", opens(profile("ABCDE12345.com.example.other")), false)
+equal("an id that only starts the same", [opens(profile("ABCDE12345.com.example.app2")), opens(profile("ABCDE12345.com.example"))], [false, false])
+equal("for another maker's apps", opens(profile("ABCDE12345.org.example.*")), false)
+equal("a profile that can't be read", [opens(Data()), opens(Data("<?xml".utf8)), opens(Data("<?xml </plist>".utf8))], [true, true, true])
+
 // MARK: - importing again
 
 section("merging days")
@@ -179,6 +261,60 @@ partial.records.summary = nil
 partial.records.readings = nil
 partial.records.moving = nil
 equal("a poorer copy takes nothing away", sample.days[0].merged(with: partial), sample.days[0])
+
+// A day whose afternoon one source has lost: that source's own totals are the sum of what is left.
+let whole = sample.days[1]
+var lost = whole
+lost.steps.replaceSubrange(1440 ..< 2880, with: Data(repeating: 0xFF, count: 1440))
+lost.heartRate.replaceSubrange(720 ..< 1440, with: Data(repeating: 0xFF, count: 720))
+lost.kcal.replaceSubrange(720 ..< 1440, with: Data(repeating: 0xFF, count: 720))
+lost.records.summary?.steps = 40
+lost.records.summary?.activeCalories = 3
+lost.records.summary?.hrMin = (whole.records.summary?.hrMin ?? 0) + 5
+lost.records.summary?.hrMax = 80
+lost.records.summary?.hrAvg = 55
+lost.records.summary?.hrResting = 40
+lost.records.summary?.standingMask = 1 << 8
+lost.records.summary?.vitalityCurrent = 1
+check("the day to lose from has all of it", (whole.records.summary?.steps ?? 0) > 40 && whole.records.summary?.hrResting != nil && whole.records.sleeps.count == 1)
+equal("an incomplete day over the whole one", whole.merged(with: lost), whole)
+equal("the whole day over an incomplete one", lost.merged(with: whole), whole)
+// Two halves: the totals can only be the larger, the pulse range is both days' together.
+var early = whole, late = whole
+early.heartRate.replaceSubrange(720 ..< 1440, with: Data(repeating: 0xFF, count: 720))
+early.records.summary?.hrMin = 41
+early.records.summary?.hrMax = 120
+late.heartRate.replaceSubrange(0 ..< 700, with: Data(repeating: 0xFF, count: 700))
+late.records.summary?.hrMin = 60
+late.records.summary?.hrMax = 171
+equal("two halves, highs and lows", [early.merged(with: late), late.merged(with: early)].map { [$0.records.summary?.hrMin, $0.records.summary?.hrMax] }, [[41, 171], [41, 171]])
+equal("two halves, minutes", early.merged(with: late).heartRate, whole.heartRate)
+
+// Nights read before they were over.
+let night = whole.records.sleeps[0]
+func with(_ sleeps: [SleepDraft]) -> ImportedDayDraft {
+    var day = whole
+    day.records.sleeps = sleeps
+    return day
+}
+func sleep(from: TimeInterval, to: TimeInterval) -> SleepDraft {
+    var s = night
+    s.bedTime = night.bedTime + from
+    s.wakeTime = night.wakeTime + to
+    s.sourceFileID = ImportSource.sleepID(s.bedTime)
+    return s
+}
+let short = sleep(from: 0, to: -3600), laterBed = sleep(from: 1800, to: 0), nap = sleep(from: 86_400 / 2, to: 86_400 / 2)
+var unmeasured = night
+unmeasured.hrValues = night.hrValues.map { _ in 0 }
+equal("the finished night replaces the first part", with([short]).merged(with: whole).records.sleeps, [night])
+equal("the first part doesn't replace the night", whole.merged(with: with([short])).records.sleeps, [night])
+equal("a night whose bed time moved is one night", with([laterBed]).merged(with: whole).records.sleeps, [night])
+equal("also the other way round", whole.merged(with: with([laterBed])).records.sleeps, [night])
+equal("a nap is another sleep", whole.merged(with: with([nap])).records.sleeps, [night, nap])
+equal("a night without its pulse", whole.merged(with: with([unmeasured])).records.sleeps, [night])
+equal("one copy's own overlapping sleeps stay", with([night, laterBed]).merged(with: with([night, laterBed, nap])).records.sleeps, [night, laterBed, nap])
+
 equal("records survive storing", try JSONDecoder().decode(ImportedRecords.self, from: JSONEncoder().encode(sample.days[0].records)), sample.days[0].records)
 
 let before = #"{"sleeps":[],"workouts":[]}"#

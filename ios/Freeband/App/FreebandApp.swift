@@ -97,6 +97,7 @@ struct RootView: View {
             if phase == .active && !model.checkingApps {
                 model.refreshSharedLocation()
                 autoSync()
+                model.updateFromFolder()
                 // A held session waiting out a retry opens now (after the sync, if one started).
                 model.updateHold()
             }

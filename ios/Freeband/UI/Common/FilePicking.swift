@@ -3,17 +3,19 @@ import UIKit
 import UniformTypeIdentifiers
 
 /// The system's file browser, handing over a copy of what was picked. A copy needs no standing
-/// permission for the original, and can be read for as long as the work takes.
+/// permission for the original, and can be read for as long as the work takes. A folder is handed
+/// over itself: open it between start- and stopAccessingSecurityScopedResource.
 struct FilePicker: UIViewControllerRepresentable {
     var types: [UTType] = [.data]
     var allowsMultiple = false
+    var asCopy = true
     /// Empty when the user cancelled.
     let done: ([URL]) -> Void
 
     func makeCoordinator() -> Coordinator { Coordinator(done: done) }
 
     func makeUIViewController(context: Context) -> UIDocumentPickerViewController {
-        let picker = UIDocumentPickerViewController(forOpeningContentTypes: types, asCopy: true)
+        let picker = UIDocumentPickerViewController(forOpeningContentTypes: types, asCopy: asCopy)
         picker.allowsMultipleSelection = allowsMultiple
         picker.delegate = context.coordinator
         return picker

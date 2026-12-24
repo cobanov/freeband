@@ -16,12 +16,15 @@ struct ImportOutcome: Equatable {
     var last: DayKey?
     var reportedStepDays: Int
     var matchingStepDays: Int
+    /// From Mi Fitness's database on this iPhone, not from Xiaomi's copy.
+    var isFromPhone: Bool
 
     init(_ found: MiFitnessImport, changedDays: Int) {
         days = found.days.count
         self.changedDays = changedDays
         sleeps = found.sleepCount
         workouts = found.workoutCount
+        isFromPhone = found.isFromPhone
         first = found.days.first?.day
         last = found.days.last?.day
         reportedStepDays = found.reportedStepDays
@@ -57,6 +60,11 @@ final class AppModel: ObservableObject {
     }
     /// The running or latest Mi Fitness import (Settings).
     let historyImport = FileJob<ImportOutcome>()
+    /// Mi Fitness's folder on this iPhone, once chosen (AppModel+MiFitnessFolder.swift).
+    @Published var miFitnessFolder: ChosenFolder? {
+        didSet { if !isDemo { ChosenFolder.save(miFitnessFolder) } }
+    }
+    var folderUpdate: Task<Void, Never>?
 
     /// Fires with the new day's midnight when the day changes while the app runs.
     let dayChanged = PassthroughSubject<Date, Never>()
@@ -102,6 +110,7 @@ final class AppModel: ObservableObject {
         // Only the real store's link may be relaunched by iOS for a held session; the demo has no band.
         link = BandLink(restoresState: !isDemo)
         findPhoneAlert = isDemo ? nil : FindPhoneAlert()
+        _miFitnessFolder = Published(initialValue: isDemo ? nil : ChosenFolder.saved)
         ingest = ActivityIngest(context: context)
         link.onSample = { [weak self] id, draft in self?.record(id, draft) }
         link.onFinish = { [weak self] id, outcome in self?.sessionEnded(id, outcome) }
@@ -508,6 +517,7 @@ final class AppModel: ObservableObject {
         // Workouts are rebuilt for the keeper from the moved files; the old band's rows would be orphans.
         try? context.delete(model: Workout.self, where: #Predicate { $0.bandID == from })
         try? context.save()
+        if miFitnessFolder?.bandID == from { miFitnessFolder?.bandID = to }
         // The keeper's rows are made again from the imported days too, at launch.
         let movedImports = ActivityIngest.moveImports(context: context, from: from, to: to)
         guard !moved.isEmpty || movedImports else { return }
@@ -677,21 +687,28 @@ final class AppModel: ObservableObject {
     /// `progress`: 0 to 1. Throws MiFitnessCopy.Failure; nothing is stored then.
     func importHistory(_ files: [URL], password: String?, for bandID: UUID,
                        progress: @escaping @MainActor (Double) -> Void) async throws -> ImportOutcome {
+        try await importHistory(for: bandID, progress: progress) { try MiFitnessCopy.read(files, password: password, progress: $0) }
+    }
+
+    /// Stores what `read` finds. `quietly`: for a few days in the background, without the other
+    /// screens waiting.
+    func importHistory(for bandID: UUID, quietly: Bool = false, progress: @escaping @MainActor (Double) -> Void,
+                       read: @escaping @Sendable (@escaping (Double) -> Void) throws -> MiFitnessImport) async throws -> ImportOutcome {
         guard !ingestBusy, !isDemo else { throw CancellationError() }
         ingestBusy = true
         defer { ingestBusy = false }
         let started = Date()
         let found = try await Task.detached(priority: .userInitiated) {
             var shown = 0.0
-            return try MiFitnessCopy.read(files, password: password) { share in
+            return try read { share in
                 guard share - shown >= 0.01 else { return }
                 shown = share
                 Task { @MainActor in progress(share * 0.6) }
             }
         }.value
-        let read = Date()
-        historyJobs += 1
-        defer { historyJobs -= 1 }
+        let readAt = Date()
+        if !quietly { historyJobs += 1 }
+        defer { if !quietly { historyJobs -= 1 } }
         await waitForIngest()
         guard band(bandID) != nil else { throw CancellationError() }
         // Holds the ingest slot, as reparseAll does.
@@ -712,7 +729,7 @@ final class AppModel: ObservableObject {
         let outcome = ImportOutcome(found, changedDays: changed)
         link.note(String(format: "import: %d days (%d new or changed), %d sleeps, %d workouts, %d rows (%d unreadable), steps match on %d of %d days, read %.1f s, stored %.1f s",
                          outcome.days, changed, outcome.sleeps, outcome.workouts, found.rows, found.badRows,
-                         outcome.matchingStepDays, outcome.reportedStepDays, read.timeIntervalSince(started), Date().timeIntervalSince(read)))
+                         outcome.matchingStepDays, outcome.reportedStepDays, readAt.timeIntervalSince(started), Date().timeIntervalSince(readAt)))
         return outcome
     }
 
@@ -732,7 +749,10 @@ final class AppModel: ObservableObject {
 
     /// Takes a band's imported history away; what the band itself recorded stays.
     func removeImportedHistory(_ bandID: UUID) {
-        guard !ingestBusy, let first = ingest.removeImports(bandID: bandID) else { return }
+        guard !ingestBusy else { return }
+        // The folder would bring the days back.
+        if miFitnessFolder?.bandID == bandID { miFitnessFolder = nil }
+        guard let first = ingest.removeImports(bandID: bandID) else { return }
         pendingRollup[bandID] = min(pendingRollup[bandID] ?? first, first)
         runPendingRollups()
     }

@@ -48,6 +48,7 @@ extension AppModel {
         try? context.delete(model: ActivityBlob.self, where: #Predicate { $0.bandID == id })
         try? context.delete(model: ImportedDay.self, where: #Predicate { $0.bandID == id })
         ActivityIngest.deleteDerived(context: context, bandID: id, includingScores: true)
+        if miFitnessFolder?.bandID == id { miFitnessFolder = nil }
         pendingRollup[id] = nil
         monitoring = monitoring.filter { !$0.key.hasPrefix(id.uuidString) }
         context.delete(band)
@@ -62,6 +63,8 @@ extension AppModel {
         try? context.delete(model: ActivityBlob.self)
         try? context.delete(model: ImportedDay.self)
         ActivityIngest.deleteDerived(context: context, bandID: nil, includingScores: true)
+        // Or the next look into it would bring its days back.
+        miFitnessFolder = nil
         pendingRollup = [:]
         try? context.save()
         setCalibration(nil)

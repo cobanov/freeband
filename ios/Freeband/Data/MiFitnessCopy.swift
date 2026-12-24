@@ -1,13 +1,16 @@
 import Foundation
 
-/// Opens what the user picked, the zip as Xiaomi gives it or the CSV files from it, and reads it
-/// with MiFitnessExport. Takes seconds on a real copy: call it off the main thread.
+/// Opens what the user picked, the zip as Xiaomi gives it, the CSV files from it, or a zip of the
+/// DataBase folder in Mi Fitness's folder, and reads it with MiFitnessExport. Takes seconds on a
+/// real copy: call it off the main thread.
 enum MiFitnessCopy {
     enum Failure: Error, Equatable {
         /// Neither a zip with Mi Fitness's files in it nor one of those files.
         case notACopy
         /// The right files with nothing in them: the copy of a region the account isn't in.
         case noData
+        /// The DataBase folder of a Mi Fitness that has nothing yet.
+        case emptyDatabase
         case needsPassword
         case wrongPassword
         case damaged
@@ -25,14 +28,17 @@ enum MiFitnessCopy {
         do {
             var parts: [(zip: ZipArchive, entry: ZipArchive.Entry)] = []
             var loose: [Data] = []
+            var zips: [ZipArchive] = []
             for data in contents {
                 if ZipArchive.looksLikeZip(data.prefix(4)) {
                     let zip = try ZipArchive(data)
+                    zips.append(zip)
                     parts += zip.entries.filter { MiFitnessExport.reads(fileName: $0.name) }.map { (zip, $0) }
                 } else {
                     loose.append(data)
                 }
             }
+            if parts.isEmpty, let found = try database(in: zips, timeZone: timeZone, progress: progress) { return found }
             let total = Double(max(parts.reduce(0) { $0 + $1.entry.size } + loose.reduce(0) { $0 + $1.count }, 1))
             var done = 0
 
@@ -69,6 +75,8 @@ enum MiFitnessCopy {
             case .needsPassword: throw Failure.needsPassword
             case .wrongPassword: throw Failure.wrongPassword
             }
+        } catch let failure as MiFitnessFolder.Failure {
+            throw failure == .noData ? Failure.emptyDatabase : .damaged
         } catch MiFitnessExport.Failure.damaged {
             throw Failure.damaged
         }
@@ -76,6 +84,27 @@ enum MiFitnessCopy {
         let found = export.finish { timeZone.secondsFromGMT(for: $0) / 60 }
         guard !found.days.isEmpty else { throw Failure.noData }
         return found
+    }
+
+    /// The days in a zipped DataBase folder; nil when none of the zips is one. Of several accounts
+    /// the one with the most data. It is unpacked under names of our own, and deleted again.
+    private static func database(in zips: [ZipArchive], timeZone: TimeZone, progress: @escaping (Double) -> Void) throws -> MiFitnessImport? {
+        func isDatabase(_ entry: ZipArchive.Entry) -> Bool { MiFitnessFolder.isDatabase(entry.name.split(separator: "/").map(String.init)) }
+        let all = zips.flatMap { zip in zip.entries.filter(isDatabase).map { (zip: zip, entry: $0) } }
+        guard let main = all.max(by: { $0.entry.size < $1.entry.size }) else { return nil }
+        let work = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: work) }
+        let folder = work.appendingPathComponent("1/region")
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        for suffix in ["", "-wal"] {
+            guard let entry = main.zip.entries.first(where: { $0.name == main.entry.name + suffix }) else { continue }
+            let file = folder.appendingPathComponent("1.db" + suffix)
+            guard FileManager.default.createFile(atPath: file.path, contents: nil) else { throw Failure.unsupported }
+            let handle = try FileHandle(forWritingTo: file)
+            defer { try? handle.close() }
+            try main.zip.read(entry, password: nil) { try handle.write(contentsOf: $0) }
+        }
+        return try MiFitnessFolder.read(work, timeZone: timeZone) { progress(0.2 + $0 * 0.8) }
     }
 
     /// Whether any of the files is a zip that asks for a password.

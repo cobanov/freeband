@@ -121,6 +121,19 @@ func runImports(files: [Data]) async {
     equal("and nothing to do", await ingest.applyImports().count, 0)
     same("and the same rows", snapshot(ctx, band), alone)
 
+    // A source that has lost most of a day, and one that knows more of it.
+    let partly = importedDay("2025-09-01", minutes: [600: (50, 90)], steps: 50)
+    equal("less of a day: nothing new", await ingest.store(imported: [partly], bandID: band), 0)
+    same("and the rows stay", snapshot(ctx, band), alone)
+    let g = container()
+    let gctx = g.mainContext
+    let growing = ActivityIngest(context: gctx)
+    _ = await growing.store(imported: [partly], bandID: band)
+    await growing.applyImports()
+    equal("the whole day after a part of it", await growing.store(imported: days, bandID: band), 5)
+    await growing.applyImports()
+    same("gives the same rows", snapshot(gctx, band), alone)
+
     // Then the band's files arrive.
     for f in files { store(ctx, band: band, f) }
     let summary = await ingest.ingestPending()

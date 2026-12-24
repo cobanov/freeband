@@ -3195,16 +3195,6 @@
         }
       }
     },
-    "Imported days are marked on Today and Sleep. Xiaomi's copy has no HRV, and blood oxygen and stress only for days they were measured.": {
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "İçe aktarılan günler Bugün ve Uyku ekranlarında işaretlidir. Xiaomi'nin kopyasında HRV yoktur; kan oksijeni ve stres yalnızca ölçüldükleri günler için vardır."
-          }
-        }
-      }
-    },
     "Import another file": {
       "localizations": {
         "tr": {
@@ -3255,16 +3245,6 @@
         }
       }
     },
-    "This isn't a copy of Mi Fitness data. Choose the zip Xiaomi sent you, or the CSV files from it.": {
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Bu bir Mi Fitness veri kopyası değil. Xiaomi'nin gönderdiği zip dosyasını ya da içindeki CSV dosyalarını seç."
-          }
-        }
-      }
-    },
     "There is no health data in this copy. Xiaomi makes one copy per region: choose the one for your account's region.": {
       "localizations": {
         "tr": {
@@ -3291,16 +3271,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Bu parola dosyayı açmıyor."
-          }
-        }
-      }
-    },
-    "This file is damaged or not complete. Download it again.": {
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Dosya bozuk ya da eksik. Yeniden indir."
           }
         }
       }
@@ -8495,6 +8465,236 @@
           "stringUnit": {
             "state": "translated",
             "value": "Bu özette uykuya şekerlemeler de dahil. Yük ve adım ortalamalarında yalnızca tamamlanan günler kullanılır."
+          }
+        }
+      }
+    },
+    "Copy from Xiaomi": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Xiaomi'den gelen kopya"
+          }
+        }
+      }
+    },
+    "Mi Fitness on this iPhone": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu iPhone'daki Mi Fitness"
+          }
+        }
+      }
+    },
+    "Look for new days": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yeni günleri ara"
+          }
+        }
+      }
+    },
+    "Last read %@": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Son okuma: %@"
+          }
+        }
+      }
+    },
+    "Stop reading this folder": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu klasörü okumayı bırak"
+          }
+        }
+      }
+    },
+    "Choose the Mi Fitness folder": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mi Fitness klasörünü seç"
+          }
+        }
+      }
+    },
+    "Freeband also looks for new days by itself when you open it. Stopping keeps the days it has.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Freeband'i açtığında yeni günlere kendisi de bakar. Bırakırsan alınmış günler kalır."
+          }
+        }
+      }
+    },
+    "Go to Browse › On My iPhone › Mi Fitness and tap Open. The folder has what Mi Fitness keeps on this iPhone, often about a year. For older days, use the copy from Xiaomi. You can use both.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gözat › iPhone'umda › Mi Fitness yolunu izle ve Aç'a dokun. Klasörde Mi Fitness'ın bu iPhone'da tuttuğu günler var, çoğu zaman yaklaşık bir yıl. Daha eski günler için Xiaomi'den gelen kopyayı kullan. İkisini birden kullanabilirsin."
+          }
+        }
+      }
+    },
+    "Nothing new in Mi Fitness": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mi Fitness'ta yeni bir şey yok"
+          }
+        }
+      }
+    },
+    "From now on Freeband looks for new days in Mi Fitness by itself when you open it.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bundan sonra Freeband'i her açtığında Mi Fitness'taki yeni günlere kendisi bakar."
+          }
+        }
+      }
+    },
+    "Back to the import": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "İçe aktarmaya dön"
+          }
+        }
+      }
+    },
+    "The imported days are deleted from this phone, and Freeband stops reading the Mi Fitness folder. What the band recorded itself stays.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "İçe aktarılan günler bu telefondan silinir ve Freeband Mi Fitness klasörünü okumayı bırakır. Bandın kendi kaydettikleri kalır."
+          }
+        }
+      }
+    },
+    "There is no Mi Fitness data in this folder. Choose the folder named Mi Fitness under On My iPhone.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu klasörde Mi Fitness verisi yok. iPhone'umda altındaki Mi Fitness adlı klasörü seç."
+          }
+        }
+      }
+    },
+    "Mi Fitness has no health data on this iPhone yet. Open Mi Fitness, wait until it shows your days, then try again.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mi Fitness'ın bu iPhone'da henüz sağlık verisi yok. Mi Fitness'ı aç, günlerin görünmesini bekle ve yeniden dene."
+          }
+        }
+      }
+    },
+    "Couldn't read Mi Fitness's data. Close Mi Fitness and try again.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mi Fitness'ın verisi okunamadı. Mi Fitness'ı kapatıp yeniden dene."
+          }
+        }
+      }
+    },
+    "iOS no longer lets Freeband open the Mi Fitness folder. Choose it again.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iOS artık Freeband'in Mi Fitness klasörünü açmasına izin vermiyor. Klasörü yeniden seç."
+          }
+        }
+      }
+    },
+    "Choose DataBase.zip": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "DataBase.zip'i seç"
+          }
+        }
+      }
+    },
+    "Make it first: in the Files app, open On My iPhone › Mi Fitness, hold the DataBase folder and tap Compress. It has what Mi Fitness keeps on this iPhone, often about a year. For older days, use the copy from Xiaomi. You can use both.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Önce onu oluştur: Dosyalar uygulamasında iPhone'umda › Mi Fitness'ı aç, DataBase klasörüne basılı tut ve Sıkıştır'a dokun. İçinde Mi Fitness'ın bu iPhone'da tuttukları var, çoğu zaman yaklaşık bir yıl. Daha eski günler için Xiaomi'nin kopyasını kullan. İkisini birden kullanabilirsin."
+          }
+        }
+      }
+    },
+    "This copy of Freeband was signed with another app's ID, so iOS doesn't let it open the folder itself.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Freeband'in bu kopyası başka bir uygulamanın kimliğiyle imzalanmış, bu yüzden iOS klasörün kendisini açmasına izin vermiyor."
+          }
+        }
+      }
+    },
+    "This zip was read once. For newer days, delete it, make a new one and import that.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu zip bir kez okundu. Daha yeni günler için onu sil, yenisini oluştur ve onu içe aktar."
+          }
+        }
+      }
+    },
+    "Imported days are marked on Today and Sleep. Mi Fitness's data has no HRV, and blood oxygen and stress only for days they were measured.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "İçe aktarılan günler Bugün ve Uyku'da işaretlenir. Mi Fitness'ın verisinde HRV yok; kan oksijeni ve stres de yalnızca ölçüldükleri günlerde var."
+          }
+        }
+      }
+    },
+    "This isn't Mi Fitness data. Choose the zip Xiaomi sent you, the CSV files from it, or a zip of Mi Fitness's DataBase folder.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu, Mi Fitness verisi değil. Xiaomi'nin gönderdiği zip'i, içindeki CSV dosyalarını ya da Mi Fitness'ın DataBase klasörünün zip'ini seç."
+          }
+        }
+      }
+    },
+    "This file is damaged or not complete. Download it again, or make a new zip.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu dosya bozuk ya da eksik. Yeniden indir ya da yeni bir zip oluştur."
           }
         }
       }

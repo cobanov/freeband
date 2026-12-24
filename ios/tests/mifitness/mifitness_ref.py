@@ -14,6 +14,8 @@ import glob
 import json
 import os
 import random
+import shutil
+import sqlite3
 import subprocess
 import sys
 
@@ -387,6 +389,78 @@ def make(folder):
     pack("empty.zip", "empty", "-P", PASSWORD)
     pack("other.zip", "other")
     pack("big.zip", "big", "-P", PASSWORD)
+
+    phone = os.path.join(folder, "phone")
+    shutil.rmtree(phone, ignore_errors=True)
+    put = lambda account, *rows, age: database(os.path.join(phone, "Mi Fitness", "DataBase", account, "xx", account + ".db"), *rows, age)
+    # The same rows as the copy's. Beside it another account used earlier, the database for use
+    # without one, written last, and what else is in the folder.
+    put(account, fitness, daily, sport, age=60)
+    put("1000000002", [["steps", first * DAY, '{"steps":9999}']], [], [], age=3600)
+    put("notlogin", [["steps", first * DAY, '{"steps":8888}']], [], [], age=0)
+    os.makedirs(os.path.join(phone, "Mi Fitness", "Other"))
+    open(os.path.join(phone, "Mi Fitness", "Other", "1000000003.db"), "w").close()
+    for name, rows in (("new", []), ("damaged", fitness)):
+        path = os.path.join(phone, name, "DataBase", account, "xx", account + ".db")
+        database(path, rows, [], [], 0)
+        if name == "damaged":
+            os.remove(path + "-wal")
+            with open(path, "r+b") as f:
+                f.seek(4096)
+                f.write(b"\x5a" * (os.path.getsize(path) - 4096))
+    # The folder zipped in the Files app.
+    pack("database.zip", os.path.join("phone", "Mi Fitness"), "-r")
+    pack("new.zip", os.path.join("phone", "new"), "-r")
+    pack("damaged.zip", os.path.join("phone", "damaged"), "-r")
+
+
+# --- the database on the phone --------------------------------------------------------------------
+
+def database(path, fitness, daily, sport, age):
+    """Mi Fitness's database with these rows, `age` seconds old. Half of them are only in the -wal
+    file, as when the app is open."""
+    tables = {"steps": "steps", "calories": "calories", "sleep": "sleep", "spo2": "spo2", "single_spo2": "spo2", "stress": "stress",
+              "single_stress": "stress", "intensity": "intensity", "valid_stand": "valid_stand", "vitality": "vitality",
+              "training_load": "training_load", "weight": "weight"}
+    os.makedirs(os.path.dirname(path))
+    work = path + ".making"
+    db = sqlite3.connect(work)
+    db.execute("pragma journal_mode = wal")
+    db.execute("pragma wal_autocheckpoint = 0")
+    columns = "sid text, key text, time integer, value text, zone_offset integer, time_zero integer, zone_name text, deleted integer, isUploaded integer, endTime integer"
+    for name in {*tables.values(), "heart_rate"}:
+        db.execute(f"create table {name} ({columns})")
+    for name in ("steps", "calories", "heart_rate", "spo2", "stress"):
+        db.execute(f"create table {name}_day (sid text, key text, tag text, time integer, valueList text, value text, deleted integer)")
+    db.execute(f"create table MIWDBSportTable ({columns}, category text)")
+    rows = [(tables.get(key, "heart_rate"), None, key, time, value, 0) for key, time, value in fitness]
+    rows += [(key + "_day", tag, key, time, value, None) for tag, key, time, value in daily]
+    rows += [("MIWDBSportTable", None, key, time, value, 0) for key, time, _, value in sport]
+    # What must not be read: deleted rows and the week's report.
+    if daily:
+        noon = fitness[0][1] // DAY * DAY + DAY // 2
+        rows += [("steps", None, "steps", noon, '{"steps":20000,"distance":1}', 1), ("sleep", None, "sleep", noon, fitness_night(noon), 1),
+                 ("steps_day", "weekly_report", "steps", noon // DAY * DAY, '{"steps":77777}', 0)]
+    random.Random(7).shuffle(rows)
+    for n, (table_name, tag, key, time, value, deleted) in enumerate(rows):
+        if n == len(rows) // 2:
+            db.commit()
+            db.execute("pragma wal_checkpoint(truncate)")
+        fields = {"sid": "made-up-device", "key": key, "time": time, "value": value, "deleted": deleted, **({"tag": tag} if tag else {})}
+        db.execute(f"insert into {table_name} ({', '.join(fields)}) values ({', '.join('?' * len(fields))})", list(fields.values()))
+    db.commit()
+    for suffix in ("", "-wal"):
+        shutil.copyfile(work + suffix, path + suffix)
+        then = os.path.getmtime(path + suffix) - age
+        os.utime(path + suffix, (then, then))
+    db.close()
+    for suffix in ("", "-wal", "-shm"):
+        if os.path.exists(work + suffix):
+            os.remove(work + suffix)
+
+
+def fitness_night(at):
+    return json.dumps({"bedtime": at, "wake_up_time": at + 7200, "timezone": 22, "has_stage": False, "has_rem": False, "items": []})
 
 
 # --- comparing ---------------------------------------------------------------------------------

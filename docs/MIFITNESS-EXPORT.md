@@ -1,8 +1,14 @@
-# The Mi Fitness data copy
+# Mi Fitness history
 
-Xiaomi lets people download a copy of what Mi Fitness stored in their account. Freeband can import it, so that history from before Freeband isn't lost: the band deletes its records once Mi Fitness has collected them.
+The band deletes its records once Mi Fitness has collected them. So that history from before Freeband isn't lost, Freeband can import it from Mi Fitness, in two ways that can be used together:
 
-This file is the format as Freeband reads it (`ios/Freeband/Data/MiFitnessExport.swift`, `ZipArchive.swift`) and how an import is stored.
+| | Goes back | Newer days | Needs |
+|---|---|---|---|
+| **The copy Xiaomi sends** of what is in the account (sections 1 to 6) | to the start | ask for another copy | a request to Xiaomi, and its password |
+| **Mi Fitness's folder on the iPhone** (section 8) | about a year, with gaps | Freeband looks by itself | Mi Fitness on the same iPhone |
+| the same folder as a zip, for copies of Freeband that iOS gives no folders | the same | make another zip | the same |
+
+This file is the format as Freeband reads it (`ios/Freeband/Data/MiFitnessExport.swift`, `ZipArchive.swift`, `MiFitnessFolder.swift`) and how an import is stored (section 7).
 
 Sources:
 
@@ -120,6 +126,7 @@ The day's total in Freeband is the report's; the minutes are what the copy has.
 - Imported rows are marked by their source id, which starts with `mifitness` (`ImportSource.isImported`). A minute day made from both lists it next to the band's file ids.
 - **The band's own data wins.** A minute the band has a record for is the band's, whole. A reading the band has for the same second and kind is the band's. The band's daily summary replaces the imported one. An imported sleep or workout that overlaps one of the band's isn't used.
 - Importing the same copy again changes nothing. Another copy adds to what is there.
+- **A day that is incomplete in one import never takes from the other.** Steps, calories, highs, lows and hours stood only grow over a day, so the larger (for lows the smaller) stays. Average and resting pulse, load and vitality are those of the import with more minutes. Of one night read twice, the longer stays. The order of the imports doesn't matter. [MEASURED] in one account the folder on the phone and Xiaomi's copy have different steps for 27 of 364 shared days. The larger one is at least what the minutes of both add up to on 26 of them.
 - "Remove band" and "Delete data on this phone" delete the import too; the app says so first.
 - **Every imported day is scored**, oldest first, 15 days at a time with a pause between, since each day is compared with the ones before it. Days left without a score (the app was closed in the middle, or an earlier version only did the last 90 days) are found at launch and done then. HRV stays empty, so recovery comes from resting heart rate, sleep and the day before's strain, with medium confidence at most.
 - The first three days have no recovery: there is nothing to compare them with yet.
@@ -127,22 +134,66 @@ The day's total in Freeband is the report's; the minutes are what the copy has.
 
 ### On the screens
 
-- Settings › Data › "Import Mi Fitness history" takes the zip with its password, or the unlocked CSV files. The zip can also be shared to Freeband from Files or Mail, which doesn't need the file browser. iOS hands over a copy, and it is deleted once it has been read.
-- The result gives the days, sleeps and workouts, and on how many days the minutes add up to Xiaomi's own steps.
+- Settings › Data › "Import Mi Fitness history" takes the folder on the iPhone (section 8), and Xiaomi's zip with its password or the unlocked CSV files. The zip can also be shared to Freeband from Files or Mail, which doesn't need the file browser. iOS hands over a copy, and it is deleted once it has been read.
+- The result gives the days, sleeps and workouts, and on how many days the minutes add up to Xiaomi's own steps. It also says whether Freeband will look for newer days by itself.
 - Today, a night and a workout say "Imported from Mi Fitness". A day the band recorded a part of says "Partly imported".
 - Today, Sleep and Trends wait with "Updating your history…" while the days go in or all files are parsed again. [MEASURED] 620 made-up days, optimised build in the simulator on a Bitrise M2 Pro, 2026-12-24: with two years of Trends open the screens were drawn again after every step, the import took 16 s instead of 1.7 s and the app stopped 38 times, for up to 1.1 s. Waiting: 2.5 s, two pauses, the longest 0.33 s. Most of the cost of a redraw is fetching the daily summaries and sleeps again (about 0.1 s) and drawing the charts, not the calculations (under 0.02 s).
 
-## 8. Tried on a device
+## 8. The folder on the iPhone
+
+Mi Fitness shows its Documents folder in the Files app (On My iPhone › Mi Fitness; Freeband reads the band's key from it). Its health data is in there too, in a plain SQLite database, so newer days need no data copy from Xiaomi.
+
+Source of the layout: the README of github.com/artyomxx/xiaomi-band-ios-export, facts only. Everything below was then [MEASURED] on one folder of 2026-12-24 (Smart Band 9, one account, Mi Fitness installed again shortly before).
+
+- **`DataBase/<account id>/<region>/<account id>.db`**, 58 MB, UTF-8, in WAL mode: the newest rows are in the `-wal` file beside it. `<region>` was `cn` for this account. There is a second database named `notlogin` for use without an account; Freeband leaves it out. Of several accounts or regions, Freeband takes the database written last.
+- **The path holds the account id.** Freeband doesn't keep, log or show it.
+- One table per kind of value. Columns Freeband reads: `key`, `time`, `value` (the JSON object of the data copy), `deleted`. Also there: `sid`, `zone_offset` (seconds), `time_zero`, `zone_name`, `isUploaded`, `endTime`.
+
+| Tables | Same as in the copy |
+|---|---|
+| `steps`, `calories`, `heart_rate`, `sleep`, `spo2`, `stress`, `intensity`, `valid_stand`, `vitality`, `training_load` | sections 3 and 4, with the same `key` names; `heart_rate` holds every key about the pulse |
+| `steps_day`, `calories_day`, `heart_rate_day`, `spo2_day`, `stress_day` | section 5; `tag` is `daily_report` |
+| `MIWDBSportTable` | section 6 |
+
+- **Every row that is in both the database and the data copy is the same**, over 280,000 of them. The database had no row from before the copy's last day that the copy lacks.
+- It goes back a year (from 2025-12-14), workouts further. The copy went back 21 months.
+- **It has gaps.** 11 days of that year are missing, and about 16 have only a part of their minutes. The day's own total is then the sum of that part. Hence the rule for incomplete days in section 7.
+- New since the copy, after monitoring was turned on: blood oxygen and stress about every 10 minutes under `spo2` and `stress`, without a `single_` row. They are stored like readings, and give the day's average, low and high. No HRV in any table.
+
+How Freeband reads it:
+
+- The user picks the folder once. Freeband keeps a bookmark of it (iOS's lasting permission), and looks at the database's size and date each time the app comes to the front, at most every 15 minutes. When it changed, the last 30 days are read again; the first time and by hand, everything.
+- The database and its `-wal` are copied to a temporary folder first and only the copy is opened. Mi Fitness may be writing: when size or date changed during the copying, it is copied again. The copy is deleted at once.
+- Nothing is ever written to Mi Fitness's folder.
+- Or the user zips the `DataBase` folder in the Files app and picks the zip like Xiaomi's copy. It is read once; of several accounts the one with the largest database counts.
+- **In a re-signed copy the file browser's Open button does nothing for a folder.** [MEASURED] iPhone, app signed again with Feather, 2026-12-24; picking a file as a copy works there. The app's bundle id is not the one it was signed with there [MEASURED], and LiveContainer has a switch for the same symptom that gives the file browser the id from the `application-identifier` entitlement instead (`TweakLoader/DocumentPicker.m`, `hook_setHostIdentifier:`; issue 267 there) [CODE]. Tried in a test build: the browser took the signed id and Open still did nothing [MEASURED]. The README of github.com/VoidyWay/FilePickerFixer has the likely reason: the browser hands over a bookmark made for the bundle id, and the file provider service, which is not in the app, looks it up for the signed id. For a file the app can ask for a copy instead; iOS makes no copies of folders. So code in the app can't mend it, but signing can: the bundle id has to be the certificate's app id, or the profile a wildcard one (that README; a comment in github.com/claration/Feather issue 610 says the same). [MEASURED] iPhone, 2026-12-24: signed in Feather with the certificate's own app id (a fixed one) as the identifier, Open takes the folder. A wildcard profile is [UNVERIFIED] for Freeband. A copy signed with another identifier than before installs as another, empty app. Where the ids don't match, the zip is the way.
+- **The import screen shows the way that works in the copy it runs in.** Copies from the App Store and TestFlight, and copies signed with their own id, offer the folder and don't mention the zip. A copy signed with another app's id offers "Choose DataBase.zip" with the steps to make it, and not the folder. It knows from the provisioning profile inside the app (`embedded.mobileprovision`, a property list with `application-identifier` in it), which App Store and TestFlight copies don't have (`SignedCopy.swift`). A profile that is missing or can't be read counts as fine. Both kinds of copy read both files.
+- "Remove imported history" and "Delete data on this phone" also forget the folder, or the days would come back.
+
+To check on a device:
+
+- [UNVERIFIED] That the bookmark still opens the folder after the iPhone was restarted, and after Mi Fitness updated.
+- [UNVERIFIED] That Open works for the folder in a copy from TestFlight.
+- How soon Mi Fitness writes a synced night into the database.
+
+## 9. Tried on a device
 
 [MEASURED] iPhone with a Smart Band 9 (`M2345B1`, firmware 3.1.35), a re-signed test build, 2026-12-24, with a real copy of 619 days:
 
 - A wrong password is refused, the right one imports. The same copy again gives "Nothing new in this copy".
-- The days read back from the app's own backup file are the same as this repo's Python reading of the copy: 3,577,201 values (minutes, totals, sleeps, readings), none different; workouts were compared by number only.
+- The days read back out of the app are the same as this repo's Python reading of the copy: 3,577,201 values (minutes, totals, sleeps, readings), none different; workouts were compared by number only.
 - Every day has a strain score; 571 have a sleep score and 570 a recovery score, of 577 days with a sleep.
 - The file picker opens in the re-signed copy, and the zip can be shared from Files.
 - The band had no records for the imported days, so "the band's own data wins" is checked by the tests only.
 
+The `DataBase` folder as a zip, same iPhone and day, into a store that already had the copy: 369 days, 370 sleeps and 29 workouts from 290,882 rows, none unreadable, steps equal to Mi Fitness's own on 360 of 360 days. Read in 1.0 s, stored in 1.2 s. 9 days were new or changed, as this repo's Python reading of the same database says: 5 after the copy's last day and 4 that the folder knew more of.
+
+The folder itself, same iPhone, 2026-12-24 and 25, in a copy signed with the certificate's own app id. Seen on the screen, no log was read:
+
+- Open took the Mi Fitness folder, and 369 days came in, as many as from the zip.
+- "Last read" moved by itself once, without "Look for new days". The steps were to swipe the app away, open Mi Fitness, wait more than 15 minutes and open Freeband again, so the bookmark most likely also works after the app was closed.
+
 Still to check:
 
-- Time and memory of a full import on an iPhone.
+- Memory of a full import on an iPhone.
 - A copy from another band, another region, and one with a trip across time zones in it.
