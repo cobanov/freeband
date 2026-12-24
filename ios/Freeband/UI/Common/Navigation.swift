@@ -21,6 +21,7 @@ enum Route: Hashable {
     case profile
     case webhooks
     case shortcuts
+    case importHistory
     case diagnostics
     case about
 }
@@ -35,6 +36,8 @@ final class AppRouter: ObservableObject {
     @Published var bandPath: [Route] = []
     @Published var showsLive = false
     @Published var addingBand = false
+    /// Files shared to Freeband from another app, until the screen that reads them takes them.
+    @Published var openedFiles: [URL] = []
     /// When the running live session ends (BandLink stops live after `liveLimit`).
     @Published var liveEndsAt: Date?
     /// The band was asked to vibrate; cleared by Stop or after a minute.
@@ -49,6 +52,13 @@ final class AppRouter: ObservableObject {
         case .trends: Binding(get: { self.trendsPath }, set: { self.trendsPath = $0 })
         case .band: Binding(get: { self.bandPath }, set: { self.bandPath = $0 })
         }
+    }
+
+    /// A file another app shared with Freeband: opens the screen that reads it.
+    func open(_ file: URL) {
+        openedFiles = [file]
+        bandPath = [.settings, .importHistory]
+        tab = .band
     }
 
     // MARK: band actions shared by Today, Band and the Live sheet
@@ -110,6 +120,7 @@ private struct RouteView: View {
         case .profile: ProfileView()
         case .webhooks: WebhooksView()
         case .shortcuts: ShortcutsView()
+        case .importHistory: MiFitnessImportView()
         case .diagnostics: DiagnosticsView()
         case .about: AboutView()
         case .aboutBand(let id): AboutBandView(bandID: id)

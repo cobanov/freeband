@@ -38,7 +38,10 @@ cd ios/tests/activity && python3 activity_ref.py --selftest
 
 # ingest (parser to records and sleep metrics), then the store
 cd ios/tests/ingest && swiftc ../../Freeband/Band/ActivityFiles.swift ../../Freeband/Analytics/*.swift ../../Freeband/Data/IngestMapper.swift ../../Freeband/Data/Calibration.swift main.swift -o /tmp/ingest && /tmp/ingest
-cd ios/tests/ingest/store && F=../../../Freeband && swiftc -D DEBUG stub.swift $F/Band/ActivityFiles.swift $F/Analytics/*.swift $F/Data/*.swift $F/App/DemoData.swift main.swift -o /tmp/store && /tmp/store
+cd ios/tests/ingest/store && F=../../../Freeband && swiftc -D DEBUG stub.swift $F/Band/ActivityFiles.swift $F/Analytics/*.swift $F/Data/*.swift $F/App/DemoData.swift imports.swift main.swift -o /tmp/store && /tmp/store
+
+# the Mi Fitness import: the reference makes made-up copies (needs `zip`), then checks what the app's code read from them
+cd ios/tests/mifitness && F=../../Freeband && python3 mifitness_ref.py make /tmp/mifit-sample && swiftc -O $F/Band/ActivityFiles.swift $F/Analytics/*.swift $F/Data/IngestMapper.swift $F/Data/MiFitnessExport.swift $F/Data/ZipArchive.swift $F/Data/MiFitnessCopy.swift main.swift -o /tmp/mifit && /tmp/mifit /tmp/mifit-sample | python3 mifitness_ref.py check /tmp/mifit-sample
 
 # analytics
 cd ios/tests/analytics && swiftc ../../Freeband/Analytics/*.swift main.swift -o /tmp/an && /tmp/an

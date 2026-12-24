@@ -39,12 +39,14 @@ extension AppModel {
         return result
     }
 
-    /// Removes the band with everything stored for it: samples, raw files, derived rows, scores.
+    /// Removes the band with everything stored for it: samples, raw files, imported history,
+    /// derived rows, scores.
     func remove(_ band: Band) {
         let id = band.id
         Vault.removeBandKey(id)
         try? context.delete(model: Sample.self, where: #Predicate { $0.bandID == id })
         try? context.delete(model: ActivityBlob.self, where: #Predicate { $0.bandID == id })
+        try? context.delete(model: ImportedDay.self, where: #Predicate { $0.bandID == id })
         ActivityIngest.deleteDerived(context: context, bandID: id, includingScores: true)
         pendingRollup[id] = nil
         monitoring = monitoring.filter { !$0.key.hasPrefix(id.uuidString) }
@@ -53,10 +55,12 @@ extension AppModel {
         updateHold()
     }
 
-    /// Deletes every observation, raw file, derived row and score; bands, keys and webhooks stay.
+    /// Deletes every observation, raw file, imported day, derived row and score; bands, keys and
+    /// webhooks stay.
     func deleteAllData() {
         try? context.delete(model: Sample.self)
         try? context.delete(model: ActivityBlob.self)
+        try? context.delete(model: ImportedDay.self)
         ActivityIngest.deleteDerived(context: context, bandID: nil, includingScores: true)
         pendingRollup = [:]
         try? context.save()

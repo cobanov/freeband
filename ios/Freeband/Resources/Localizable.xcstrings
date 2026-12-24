@@ -2985,6 +2985,376 @@
         }
       }
     },
+    "Import Mi Fitness history": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mi Fitness geçmişini içe aktar"
+          }
+        }
+      }
+    },
+    "Mi Fitness history": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mi Fitness geçmişi"
+          }
+        }
+      }
+    },
+    "Add your band first. The history is stored with it.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Önce bandını ekle. Geçmiş onunla birlikte saklanır."
+          }
+        }
+      }
+    },
+    "Choose file": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dosya seç"
+          }
+        }
+      }
+    },
+    "Import": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "İçe aktar"
+          }
+        }
+      }
+    },
+    "Choose the zip Xiaomi sent you when you asked for a copy of your Mi Fitness data. It is read on this iPhone and never uploaded.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mi Fitness verilerinin bir kopyasını istediğinde Xiaomi'nin gönderdiği zip dosyasını seç. Dosya bu iPhone'da okunur, hiçbir yere yüklenmez."
+          }
+        }
+      }
+    },
+    "Nothing the band recorded itself is replaced. You can take the imported days out again.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bandın kendi kaydettiği hiçbir şey değişmez. İçe aktarılan günleri sonra çıkarabilirsin."
+          }
+        }
+      }
+    },
+    "Turn off demo data to import.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "İçe aktarmak için demo veriyi kapat."
+          }
+        }
+      }
+    },
+    "%lld files": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld dosya"
+          }
+        }
+      }
+    },
+    "Change": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Değiştir"
+          }
+        }
+      }
+    },
+    "Password from Xiaomi": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Xiaomi'nin verdiği parola"
+          }
+        }
+      }
+    },
+    "Add the history to": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Geçmişin ekleneceği bant"
+          }
+        }
+      }
+    },
+    "Chosen": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Seçili"
+          }
+        }
+      }
+    },
+    "Importing…": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "İçe aktarılıyor…"
+          }
+        }
+      }
+    },
+    "Import progress": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "İçe aktarma ilerlemesi"
+          }
+        }
+      }
+    },
+    "Keep Freeband open until this is done.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bitene kadar Freeband'i açık tut."
+          }
+        }
+      }
+    },
+    "Nothing new in this copy": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu kopyada yeni bir şey yok"
+          }
+        }
+      }
+    },
+    "Imported": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "İçe aktarıldı"
+          }
+        }
+      }
+    },
+    "New or changed days": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yeni veya değişen günler"
+          }
+        }
+      }
+    },
+    "Sleeps": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Uykular"
+          }
+        }
+      }
+    },
+    "The minutes add up to Xiaomi's own daily steps on %lld of %lld days. Every day shows Xiaomi's total.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dakikaların toplamı, %2$lld günün %1$lld gününde Xiaomi'nin günlük adım sayısıyla aynı. Her gün Xiaomi'nin toplamını gösterir."
+          }
+        }
+      }
+    },
+    "Imported days are marked on Today and Sleep. Xiaomi's copy has no HRV, and blood oxygen and stress only for days they were measured.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "İçe aktarılan günler Bugün ve Uyku ekranlarında işaretlidir. Xiaomi'nin kopyasında HRV yoktur; kan oksijeni ve stres yalnızca ölçüldükleri günler için vardır."
+          }
+        }
+      }
+    },
+    "Import another file": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Başka bir dosya içe aktar"
+          }
+        }
+      }
+    },
+    "In Freeband now": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Şu an Freeband'de"
+          }
+        }
+      }
+    },
+    "%lld imported days": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld içe aktarılan gün"
+          }
+        }
+      }
+    },
+    "Remove imported history": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "İçe aktarılan geçmişi kaldır"
+          }
+        }
+      }
+    },
+    "The imported days are deleted from this phone. What the band recorded itself stays.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "İçe aktarılan günler bu telefondan silinir. Bandın kendi kayıtları kalır."
+          }
+        }
+      }
+    },
+    "This isn't a copy of Mi Fitness data. Choose the zip Xiaomi sent you, or the CSV files from it.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu bir Mi Fitness veri kopyası değil. Xiaomi'nin gönderdiği zip dosyasını ya da içindeki CSV dosyalarını seç."
+          }
+        }
+      }
+    },
+    "There is no health data in this copy. Xiaomi makes one copy per region: choose the one for your account's region.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu kopyada sağlık verisi yok. Xiaomi her bölge için ayrı bir kopya hazırlar: hesabının bölgesine ait olanı seç."
+          }
+        }
+      }
+    },
+    "This file is locked. Enter the password Xiaomi gave you with it.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu dosya kilitli. Xiaomi'nin dosyayla birlikte verdiği parolayı gir."
+          }
+        }
+      }
+    },
+    "That password doesn't open this file.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu parola dosyayı açmıyor."
+          }
+        }
+      }
+    },
+    "This file is damaged or not complete. Download it again.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dosya bozuk ya da eksik. Yeniden indir."
+          }
+        }
+      }
+    },
+    "Freeband can't open this kind of zip. Unzip it on a computer and choose the CSV files.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Freeband bu tür zip dosyalarını açamıyor. Bilgisayarda aç ve CSV dosyalarını seç."
+          }
+        }
+      }
+    },
+    "Freeband is still working on your data. Try again in a moment.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Freeband hâlâ verilerin üzerinde çalışıyor. Birazdan yeniden dene."
+          }
+        }
+      }
+    },
+    "Couldn't read the file: %@": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dosya okunamadı: %@"
+          }
+        }
+      }
+    },
+    "Imported from Mi Fitness": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mi Fitness'tan içe aktarıldı"
+          }
+        }
+      }
+    },
+    "Partly imported from Mi Fitness": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bir kısmı Mi Fitness'tan içe aktarıldı"
+          }
+        }
+      }
+    },
     "Parsing again rebuilds sleep, minute data and scores from the stored raw files.": {
       "localizations": {
         "tr": {
@@ -3116,12 +3486,12 @@
         }
       }
     },
-    "Readings, the band's raw files, sleep and scores are deleted. Bands and their keys stay. Data on the server isn't affected.": {
+    "Readings, the band's raw files, sleep, scores and imported history are deleted. Bands and their keys stay. Data on the server isn't affected.": {
       "localizations": {
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ölçümler, bandın ham dosyaları, uyku ve skorlar silinir. Bantlar ve anahtarları kalır. Sunucudaki veri etkilenmez."
+            "value": "Ölçümler, bandın ham dosyaları, uyku, skorlar ve içe aktarılan geçmiş silinir. Bantlar ve anahtarları kalır. Sunucudaki veri etkilenmez."
           }
         }
       }
@@ -4227,12 +4597,12 @@
         }
       }
     },
-    "This band's records, raw files, scores and key are deleted from this phone.": {
+    "This band's records, raw files, scores, imported history and key are deleted from this phone.": {
       "localizations": {
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Bu bandın kayıtları, ham dosyaları, skorları ve anahtarı bu telefondan silinir."
+            "value": "Bu bandın kayıtları, ham dosyaları, skorları, içe aktarılan geçmişi ve anahtarı bu telefondan silinir."
           }
         }
       }
@@ -4604,6 +4974,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Çalışıyor…"
+          }
+        }
+      }
+    },
+    "Updating your history…": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Geçmişin güncelleniyor…"
           }
         }
       }

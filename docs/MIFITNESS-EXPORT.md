@@ -1,0 +1,148 @@
+# The Mi Fitness data copy
+
+Xiaomi lets people download a copy of what Mi Fitness stored in their account. Freeband can import it, so that history from before Freeband isn't lost: the band deletes its records once Mi Fitness has collected them.
+
+This file is the format as Freeband reads it (`ios/Freeband/Data/MiFitnessExport.swift`, `ZipArchive.swift`) and how an import is stored.
+
+Sources:
+
+- `[MEASURED]`: one real copy, downloaded 2026-12-24. Smart Band 9, one time zone, 21 months. Only counts are noted here.
+- `[GUIDE]`: `MiFitness_data_copy_guide.pdf`, the guide Xiaomi puts in the same download. It names the files and columns and says nothing about the JSON inside them.
+- `[ZIP]`: PKWARE APPNOTE.TXT 6.3.x, the zip specification (4.3 records, 4.4 fields, 6.1 traditional encryption).
+- `[UNVERIFIED]`: inferred.
+
+## 1. The download
+
+- One zip per Xiaomi server region: `<date>_<account id>_MiFitness_<region>_data_copy.zip`. Only the region that holds the account's data has rows; the other zips have the same files with a header line or nothing in them. [MEASURED] (four zips, one with data)
+- **File names and the first column of every row hold the account id.** Freeband doesn't keep, log or show either.
+- Every entry is encrypted with the traditional zip encryption and has a data descriptor (flags `0x0009`), stored or deflated (method 0 or 8). Sizes and CRC are in the central directory. No zip64. [MEASURED]
+- One password, which Xiaomi gives with the download, opens all of them.
+- With flag bit 3 set, the last byte of the 12-byte encryption header is the high byte of the entry's DOS time, otherwise the high byte of its CRC. One wrong password in 256 passes that check, so the CRC decides. [ZIP] 6.1, flag bit 3 as Info-ZIP writes it
+
+Size: 4.9 MB zipped; the largest file is 52 MB with 525,592 rows. [MEASURED]
+
+## 2. The files
+
+UTF-8 without a BOM, lines end in LF, first line is the header, fields with a comma or quote are quoted and quotes inside doubled. `Value` is a JSON object. Rows are newest first within a key. [MEASURED]
+
+| File name ends in | Columns | Holds |
+|---|---|---|
+| `hlth_center_fitness_data.csv` | `Uid,Sid,Key,Time,Value,UpdateTime` | everything measured, by `Key` |
+| `hlth_center_aggregated_fitness_data.csv` | `Uid,Sid,Tag,Key,Time,Value,UpdateTime` | one row per day, `Tag` and `Key` |
+| `hlth_center_sport_record.csv` | `Uid,Sid,Key,Time,Category,Value,UpdateTime` | workout summaries |
+
+`Uid` is the account, `Sid` the source of the row (a device). The other files (profile, devices, goals, GPS tracks) are not read. The table is recognised by its header, not its name: `Tag` is the daily one, `Category` the workouts.
+
+## 3. Measured values (`fitness_data`)
+
+`Time` is Unix seconds, UTC. For the minute keys it is the start of the minute and equals `time` in the JSON.
+
+| Key | JSON | Rows | Notes |
+|---|---|---|---|
+| `steps` | `steps`, `distance` (m), `calories` (kcal), `time` | 46,142 | only minutes with steps |
+| `calories` | `calories` (kcal), `time` | 256,829 | active calories, only minutes above 0. It covers the `steps` rows' calories: of 46,142 step minutes, those missing here have 0 |
+| `heart_rate` | `bpm`, `type`, `time` | 207,200 | from some 100 to 700 minutes a day; `type` always 0 |
+| `resting_heart_rate` | `bpm`, `date_time` | 608 | `date_time` is a day label, see below |
+| `max_heart_rate`, `min_heart_rate` | `bpm`, `time`, `date_time`, `timezone` | 616 each | used for `timezone` |
+| `sleep` | section 4 | 673 | `Time` is the wake time |
+| `single_heart_rate` | `bpm`, `time` | 609 on 68 days | started by hand, to the second, several a minute; 600 are in minutes `heart_rate` has too |
+| `single_spo2`, `spo2` | `spo2`, `time` | 10, 13 | `single_` is to the second. 9 of the 10 are also under `spo2`, with the start of the minute as their time |
+| `single_stress`, `stress` | `stress`, `time` | 8, 9 | the same; all 8 are in both |
+| `intensity` | `time` | 4,436 on 502 days | one row for a minute of medium intensity or more, see below |
+| `valid_stand` | `start_time`, `end_time` | 6,982 on 612 days | one row for an hour stood in, always a whole local hour |
+| `vitality` | `latest_accumulated_vitality`, `daily_low_intensity_vitality`, `daily_medium_intensity_vitality`, `daily_high_intensity_vitality`, `date_time` | 627 | one a day, also on days the band wasn't worn |
+| `training_load` | `current_day_train_load`, `wtl_sum`, `current_train_load_level`, `date_time` | 183 | the first is missing on some |
+
+All [MEASURED]. No key has two rows for one time. **No row means nothing was measured**, not zero.
+
+**Blood oxygen and stress** are a few readings by hand here: all-day measuring was off on this band. How a copy with it on looks is [UNVERIFIED]; every row of `spo2` and `stress` would be read as a reading.
+
+**Intensity.** Mi Fitness writes such a row for every minute whose activity level is 3 (medium), 4 or 5 in the band's minute file (`docs/MIFITNESS-2026-11-13.md` Q2). That is what Freeband counts as Moving (`MinuteSeries.movingMinutes`), so those minutes get level 3; the exact level isn't in the copy.
+
+**Vitality and load** go to the fields the band's own daily summary has for them (`docs/ACTIVITY.md`, slots 24 to 27 and the training load). That they are the same numbers is [UNVERIFIED].
+
+Not read, because Freeband has no place for them: `weight` (6 rows), `low_heart_rate` (9 alerts), `grade_prediction` (all 0), the breathing rate of a night, Mi Fitness's own sleep score, and GPS tracks (3). **There is no HRV in the copy.**
+
+**Days.** `timezone` is the UTC offset in quarter hours (22 = +5:30). A minute belongs to the local day in the offset that was in use then: the newest `timezone` seen at or before it. [MEASURED] with one offset; a trip is [UNVERIFIED]. In day labels (`date_time`, and `Time` in the daily file) local midnight is written as if it were UTC, so `Time / 86400` is the local day number.
+
+## 4. Sleep
+
+`bedtime`, `wake_up_time` (Unix seconds), `timezone`, `duration`, `sleep_deep_duration`, `sleep_light_duration`, `sleep_rem_duration`, `sleep_awake_duration` (minutes), `awake_count`, `has_stage`, `has_rem`, `items` (`start_time`, `end_time`, `state`).
+
+- `state`: 2 deep, 3 light, 4 REM, 5 awake. The items add up to the four durations on 578 of 578 staged sleeps, follow each other without gaps and span exactly bed time to wake time. [MEASURED]
+- `duration` = deep + light + REM, without the time awake. For a sleep without stages it is the whole span. [MEASURED]
+- **`has_stage` false** (95, all under 3 hours): no items and every duration 0. The stage minutes are missing, not 0.
+- **`has_rem` false** (330 of 578 staged): REM is 0. It is so for whole blocks of months, so REM wasn't measured then. It is imported as missing.
+- 24 sleeps are in the copy twice, with the same bed time and an earlier wake time: the band's unfinished copy. The later wake time is the night. With those dropped, the sleep of each day adds up to the daily report's `total_duration` on 577 of 577 days. [MEASURED]
+
+## 5. Daily report (`aggregated_fitness_data`, `Tag` = `daily_report`)
+
+| Key | JSON used |
+|---|---|
+| `steps` | `steps`, `distance`, `calories` |
+| `calories` | `calories`: active calories, the number on the band's Calories screen |
+| `heart_rate` | `avg_hr`, `max_hr`, `min_hr`, `avg_rhr` (resting) |
+| `spo2`, `stress` | `avg_…`, `min_…`, `max_…` |
+
+Against the minutes [MEASURED]:
+
+- steps: the same on 602 of 616 days; on 11 the minutes add up to less, on 3 to more (at most 22% off)
+- active calories: the same on 588 of 619 days
+- blood oxygen and stress: lowest and highest are those of the readings on 11 of 11 and 9 of 9 days
+- hours stood: the report's `count` equals the hours on 615 of 616 days
+- resting heart rate: `avg_rhr` equals the `resting_heart_rate` row on 607 of 608 days
+
+The day's total in Freeband is the report's; the minutes are what the copy has.
+
+## 6. Workouts (`sport_record`)
+
+`start_time`, `end_time` (Unix seconds), `timezone`, `duration` (s), `distance` and `corrected_distance` (m), `steps`, `calories` and `total_cal` (kcal), `avg_hrm`, `max_hrm`, `min_hrm`, `avg_pace`, `max_pace` (s/km, `max_pace` the fastest), `avg_speed`, `max_speed` (km/h), `avg_cadence`, `max_cadence`, `train_effect`, `anaerobic_train_effect`, `vo2_max`, `recover_time`, `train_load`, `vitality`.
+
+- 0 means "not measured", as in the band's own summary files (`docs/ACTIVITY.md` 6.6). [MEASURED]: `min_hrm` is 0 on 18 of 29, `vo2_max` on 13.
+- `corrected_distance` is the distance set by hand on a treadmill; 0 when it wasn't.
+- One of 29 has an `end_time` before its start and a `duration` of hours: the end is then start + `duration`. [MEASURED]
+- `recover_time` is taken as hours, as in the band's files. [UNVERIFIED]
+- `did` is the device's id. It is not read.
+
+| `Key` | `proto_type` | In Freeband |
+|---|---|---|
+| `outdoor_walking` | 22 | `outdoor_walking` |
+| `indoor_running` | 3 | `treadmill` |
+| `indoor_riding` | 7 | `indoor_cycling` |
+| `spinning_bike` | 8 | `indoor_cycling` |
+| `free_training` | 8 | `freestyle` |
+
+[MEASURED]. `proto_type` is the sport number of the band's own files (`docs/ACTIVITY.md` 6.6); another key goes by it. 8 is the band's general type, so an unknown key with 8 keeps its own name.
+
+## 7. How an import is stored
+
+- **`ImportedDay`** is to an import what a raw file is to the band's records: one row per local day with that day's minutes, totals, sleeps and workouts. The rows the screens read (`MinuteDay`, `DaySummary`, `SleepRecord`, `Workout`) are made from it, so "Parse all files again" and a new parser version rebuild them.
+- Imported rows are marked by their source id, which starts with `mifitness` (`ImportSource.isImported`). A minute day made from both lists it next to the band's file ids.
+- **The band's own data wins.** A minute the band has a record for is the band's, whole. A reading the band has for the same second and kind is the band's. The band's daily summary replaces the imported one. An imported sleep or workout that overlaps one of the band's isn't used.
+- Importing the same copy again changes nothing. Another copy adds to what is there.
+- "Remove band" and "Delete data on this phone" delete the import too; the app says so first.
+- **Every imported day is scored**, oldest first, 15 days at a time with a pause between, since each day is compared with the ones before it. Days left without a score (the app was closed in the middle, or an earlier version only did the last 90 days) are found at launch and done then. HRV stays empty, so recovery comes from resting heart rate, sleep and the day before's strain, with medium confidence at most.
+- The first three days have no recovery: there is nothing to compare them with yet.
+- [MEASURED] 620 made-up days, not optimised, on a Mac (M4), 2026-12-24: scored in 3.3 s, never more than 0.2 s without a pause; looking for days without a score at launch 0.1 s. Not measured on an iPhone.
+
+### On the screens
+
+- Settings › Data › "Import Mi Fitness history" takes the zip with its password, or the unlocked CSV files. The zip can also be shared to Freeband from Files or Mail, which doesn't need the file browser. iOS hands over a copy, and it is deleted once it has been read.
+- The result gives the days, sleeps and workouts, and on how many days the minutes add up to Xiaomi's own steps.
+- Today, a night and a workout say "Imported from Mi Fitness". A day the band recorded a part of says "Partly imported".
+- Today, Sleep and Trends wait with "Updating your history…" while the days go in or all files are parsed again. [MEASURED] 620 made-up days, optimised build in the simulator on a Bitrise M2 Pro, 2026-12-24: with two years of Trends open the screens were drawn again after every step, the import took 16 s instead of 1.7 s and the app stopped 38 times, for up to 1.1 s. Waiting: 2.5 s, two pauses, the longest 0.33 s. Most of the cost of a redraw is fetching the daily summaries and sleeps again (about 0.1 s) and drawing the charts, not the calculations (under 0.02 s).
+
+## 8. Tried on a device
+
+[MEASURED] iPhone with a Smart Band 9 (`M2345B1`, firmware 3.1.35), a re-signed test build, 2026-12-24, with a real copy of 619 days:
+
+- A wrong password is refused, the right one imports. The same copy again gives "Nothing new in this copy".
+- The days read back from the app's own backup file are the same as this repo's Python reading of the copy: 3,577,201 values (minutes, totals, sleeps, readings), none different; workouts were compared by number only.
+- Every day has a strain score; 571 have a sleep score and 570 a recovery score, of 577 days with a sleep.
+- The file picker opens in the re-signed copy, and the zip can be shared from Files.
+- The band had no records for the imported days, so "the band's own data wins" is checked by the tests only.
+
+Still to check:
+
+- Time and memory of a full import on an iPhone.
+- A copy from another band, another region, and one with a trip across time zones in it.

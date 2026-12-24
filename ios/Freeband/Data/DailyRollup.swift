@@ -2,22 +2,26 @@ import Foundation
 import SwiftData
 
 /// Recomputes the scores of the days a sync touched, and every later day (their baselines and
-/// "yesterday's strain" depend on the earlier ones), bounded to the last 90 days (plan section 4:
-/// "Etkilenen günlerin skorları yeniden hesaplanır (en fazla 90 gün)"). Writes one DailyScore per
-/// band and day; days without any data lose their row.
+/// "yesterday's strain" depend on the earlier ones). Writes one DailyScore per band and day; days
+/// without any data lose their row. A sync's few days are done at once (`recompute`); years of
+/// them, after an import, in steps (`recomputeHistory`).
 @MainActor
 enum DailyRollup {
+    /// The most days scored in one go (plan section 4).
     static let maxDays = 90
+    /// Days per step of `recomputeHistory`, so that the screen keeps up.
+    static let stepDays = 15
 
-    /// - from: the earliest touched day; days before today - 89 are not recomputed.
+    /// - from: the earliest touched day.
+    /// - through: the last day to score; today when nil.
     /// - now: the clock (today is the phone's current day; minutes after `now` are not counted).
     @discardableResult
-    static func recompute(context: ModelContext, bandID: UUID, from: DayKey, now: Date = Date(),
+    static func recompute(context: ModelContext, bandID: UUID, from start: DayKey, through: DayKey? = nil, now: Date = Date(),
                           profile: Profile = .load()) -> [DayScoreResult] {
         let today = DayKey.current(now)
-        let start = max(from, today.adding(days: -(maxDays - 1)))
-        guard start <= today else { return [] }
-        let lo = start.index - 1, hi = today.index
+        let last = min(through ?? today, today)
+        guard start <= last else { return [] }
+        let lo = start.index - 1, hi = last.index
 
         let minuteRows = (try? context.fetch(FetchDescriptor<MinuteDay>(
             predicate: #Predicate { $0.bandID == bandID && $0.dayIndex >= lo && $0.dayIndex <= hi }))) ?? []
@@ -48,7 +52,7 @@ enum DailyRollup {
         let history = historyRows.map(\.historyPoint)
 
         var inputs: [DayInputs] = []
-        for index in start.index ... today.index {
+        for index in start.index ... last.index {
             let hasData = minutes[index] != nil || sleeps[index] != nil || summaryDays.contains(index)
             guard hasData else { continue }
             inputs.append(DayInputs(day: DayKey(index: index), minutes: minutes[index], previousMinutes: minutes[index - 1],
@@ -75,6 +79,52 @@ enum DailyRollup {
         for (index, row) in rows where !computed.contains(index) { context.delete(row) }
         try? context.save()
         return results
+    }
+
+    /// The same result as `recompute`, oldest day first and with a pause after every few days: each
+    /// step reads the scores before it from the store. Stretches without records are skipped.
+    /// Stops when `goOn` says so (the band was removed).
+    static func recomputeHistory(context: ModelContext, bandID: UUID, from: DayKey, now: Date = Date(), profile: Profile = .load(),
+                                 goOn: () -> Bool = { true }, progress: (Double) -> Void = { _ in }) async {
+        let today = DayKey.current(now).index
+        let days = recordedDays(context: context, bandID: bandID).filter { $0 >= from.index && $0 <= today }.sorted()
+        // Scores of days that have no records left.
+        let recorded = Set(days), first = from.index
+        for row in (try? context.fetch(FetchDescriptor<DailyScore>(
+            predicate: #Predicate { $0.bandID == bandID && $0.dayIndex >= first && $0.dayIndex <= today }))) ?? []
+        where !recorded.contains(row.dayIndex) { context.delete(row) }
+        var next = 0
+        while next < days.count, goOn() {
+            let start = days[next], end = start + stepDays - 1
+            recompute(context: context, bandID: bandID, from: DayKey(index: start), through: DayKey(index: end), now: now, profile: profile)
+            while next < days.count, days[next] <= end { next += 1 }
+            progress(Double(next) / Double(days.count))
+            await Task.yield()
+        }
+        try? context.save()
+    }
+
+    /// The days a band has minutes, a summary or a sleep for: the ones that get scores.
+    static func recordedDays(context: ModelContext, bandID: UUID) -> Set<Int> {
+        var minutes = FetchDescriptor<MinuteDay>(predicate: #Predicate { $0.bandID == bandID })
+        minutes.propertiesToFetch = [\.dayIndex]
+        var summaries = FetchDescriptor<DaySummary>(predicate: #Predicate { $0.bandID == bandID })
+        summaries.propertiesToFetch = [\.dayIndex]
+        var sleeps = FetchDescriptor<SleepRecord>(predicate: #Predicate { $0.bandID == bandID && $0.isPrimary })
+        sleeps.propertiesToFetch = [\.dayIndex]
+        var days = Set(((try? context.fetch(minutes)) ?? []).map(\.dayIndex))
+        days.formUnion(((try? context.fetch(summaries)) ?? []).map(\.dayIndex))
+        days.formUnion(((try? context.fetch(sleeps)) ?? []).map(\.dayIndex))
+        return days
+    }
+
+    /// The first day up to today that has records and no score: an import whose scoring was cut
+    /// short, or history from before older days were scored.
+    static func firstUnscored(context: ModelContext, bandID: UUID, now: Date = Date()) -> DayKey? {
+        var scores = FetchDescriptor<DailyScore>(predicate: #Predicate { $0.bandID == bandID })
+        scores.propertiesToFetch = [\.dayIndex]
+        let scored = Set(((try? context.fetch(scores)) ?? []).map(\.dayIndex)), today = DayKey.current(now).index
+        return recordedDays(context: context, bandID: bandID).filter { $0 <= today && !scored.contains($0) }.min().map(DayKey.init(index:))
     }
 
     /// True when some stored score was computed by an older algorithm version.

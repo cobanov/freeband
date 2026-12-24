@@ -36,7 +36,7 @@ final class AppSession: ObservableObject {
 
     static let models: [any PersistentModel.Type] = [Band.self, Sample.self, Webhook.self, ActivityBlob.self,
                                                      MinuteDay.self, DaySummary.self, SleepRecord.self, SleepRR.self,
-                                                     ManualReading.self, DailyScore.self, Workout.self]
+                                                     ManualReading.self, DailyScore.self, Workout.self, ImportedDay.self]
 
     /// When the store exists but can't be opened or migrated, crashing would crash at every
     /// launch. The store's files are set aside under another name (nothing is deleted) and a new

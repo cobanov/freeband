@@ -240,8 +240,11 @@ struct SleepNightScreen: View {
     }
 
     private func sourceNote(night: SleepRecord, result: DayScoreResult?) -> String {
-        let source = night.kind == "stages" ? String(localized: "From the band's sleep stages file.")
-                                            : String(localized: "From the band's sleep file.")
+        let source = switch SleepSourceKind(rawValue: night.kind) {
+        case .imported: String(localized: "Imported from Mi Fitness") + "."
+        case .stages: String(localized: "From the band's sleep stages file.")
+        default: String(localized: "From the band's sleep file.")
+        }
         guard let confidence = result?.sleep.confidence else { return source }
         let reasons = confidence.reasons.prefix(2).map(\.localizedText).joined(separator: " ")
         return [source, confidence.level.title + ".", reasons].filter { !$0.isEmpty }.joined(separator: " ")

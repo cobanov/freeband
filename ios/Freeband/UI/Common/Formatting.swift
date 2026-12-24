@@ -70,18 +70,23 @@ enum FBFormat {
 
     /// "Tuesday, 14 October".
     static func dayTitle(_ date: Date) -> String {
-        date.formatted(.dateTime.weekday(.wide).day().month(.wide))
+        date.formatted(dated(.dateTime.weekday(.wide).day().month(.wide), date))
+    }
+
+    /// Imported history goes back years: a date of another year says which.
+    private static func dated(_ style: Date.FormatStyle, _ date: Date) -> Date.FormatStyle {
+        Calendar.current.isDate(date, equalTo: Date(), toGranularity: .year) ? style : style.year()
     }
 
     /// "Tue 14 Oct".
     static func shortDay(_ date: Date) -> String {
-        date.formatted(.dateTime.weekday(.abbreviated).day().month(.abbreviated))
+        date.formatted(dated(.dateTime.weekday(.abbreviated).day().month(.abbreviated), date))
     }
 
     /// "Monday night, 13 October": the night is named after the evening it started.
     static func nightTitle(bedTime: Date) -> String {
         let weekday = bedTime.formatted(.dateTime.weekday(.wide))
-        let day = bedTime.formatted(.dateTime.day().month(.wide))
+        let day = bedTime.formatted(dated(.dateTime.day().month(.wide), bedTime))
         return String(localized: "\(weekday) night, \(day)", comment: "Sleep night title: weekday, then date")
     }
 

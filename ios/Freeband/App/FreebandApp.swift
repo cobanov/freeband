@@ -82,6 +82,13 @@ struct RootView: View {
             }
         }
         .environmentObject(router)
+        .onOpenURL { url in
+            PickedFiles.clearInbox(except: url)
+            guard url.isFileURL, onboarded, !session.isDemo, !bands.isEmpty else { return PickedFiles.discard([url]) }
+            router.showsLive = false
+            router.addingBand = false
+            router.open(url)
+        }
         .tint(.textPrimary)
         .preferredColorScheme(AppearanceSetting(rawValue: appearance)?.colorScheme)
         .onChange(of: scenePhase) { _, phase in
