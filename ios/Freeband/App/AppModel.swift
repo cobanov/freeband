@@ -6,6 +6,32 @@ import SwiftUI
 import UIKit
 import UserNotifications
 
+/// What an import found and did, for the screen.
+struct ImportOutcome: Equatable {
+    var days: Int
+    var changedDays: Int
+    var sleeps: Int
+    var workouts: Int
+    var first: DayKey?
+    var last: DayKey?
+    var reportedStepDays: Int
+    var matchingStepDays: Int
+    /// From Mi Fitness's database on this iPhone, not from Xiaomi's copy.
+    var isFromPhone: Bool
+
+    init(_ found: MiFitnessImport, changedDays: Int) {
+        days = found.days.count
+        self.changedDays = changedDays
+        sleeps = found.sleepCount
+        workouts = found.workoutCount
+        isFromPhone = found.isFromPhone
+        first = found.days.first?.day
+        last = found.days.last?.day
+        reportedStepDays = found.reportedStepDays
+        matchingStepDays = found.matchingStepDays
+    }
+}
+
 /// Ties the band session to storage and integrations: every observation is stored as it
 /// arrives; every activity file is stored, then parsed into the derived models; when a session
 /// ends the touched days are scored again, webhooks get the session's samples and health records
@@ -26,6 +52,19 @@ final class AppModel: ObservableObject {
     @Published var calibration: CalibrationReport?
     /// Parsing or scoring is running (reparse all, launch).
     @Published private(set) var ingestBusy = false
+    /// The whole history is going into the store in many small steps. The screens that read all of
+    /// it wait (`BandHealthReader`): drawing them again after every step would stop the app each time.
+    @Published private(set) var isFillingHistory = false
+    private var historyJobs = 0 {
+        didSet { if isFillingHistory != (historyJobs > 0) { isFillingHistory = historyJobs > 0 } }
+    }
+    /// The running or latest Mi Fitness import (Settings).
+    let historyImport = FileJob<ImportOutcome>()
+    /// Mi Fitness's folder on this iPhone, once chosen (AppModel+MiFitnessFolder.swift).
+    @Published var miFitnessFolder: ChosenFolder? {
+        didSet { if !isDemo { ChosenFolder.save(miFitnessFolder) } }
+    }
+    var folderUpdate: Task<Void, Never>?
 
     /// Fires with the new day's midnight when the day changes while the app runs.
     let dayChanged = PassthroughSubject<Date, Never>()
@@ -38,6 +77,9 @@ final class AppModel: ObservableObject {
     private var ingestTask: Task<Void, Never>?
     private var ingestAgain = false
     private var dayObservers: [NSObjectProtocol] = []
+    /// Scoring more days than fit in one go.
+    private var historyRollup: Task<Void, Never>?
+    private var historyRollupProgress: (Double) -> Void = { _ in }
 
     /// The project's site (privacy page, guide).
     static let siteURL = URL(string: "https://freeband.cobanov.dev")!
@@ -68,6 +110,7 @@ final class AppModel: ObservableObject {
         // Only the real store's link may be relaunched by iOS for a held session; the demo has no band.
         link = BandLink(restoresState: !isDemo)
         findPhoneAlert = isDemo ? nil : FindPhoneAlert()
+        _miFitnessFolder = Published(initialValue: isDemo ? nil : ChosenFolder.saved)
         ingest = ActivityIngest(context: context)
         link.onSample = { [weak self] id, draft in self?.record(id, draft) }
         link.onFinish = { [weak self] id, outcome in self?.sessionEnded(id, outcome) }
@@ -396,7 +439,7 @@ final class AppModel: ObservableObject {
             await waitForIngest()
             let parsed = sessionIngest
             sessionIngest = IngestSummary()
-            runPendingRollups()
+            await scoresSettled()
             if completedSync {
                 writeBackSleep(id)
                 await notifyMorningSummary(id)
@@ -474,7 +517,10 @@ final class AppModel: ObservableObject {
         // Workouts are rebuilt for the keeper from the moved files; the old band's rows would be orphans.
         try? context.delete(model: Workout.self, where: #Predicate { $0.bandID == from })
         try? context.save()
-        guard !moved.isEmpty else { return }
+        if miFitnessFolder?.bandID == from { miFitnessFolder?.bandID = to }
+        // The keeper's rows are made again from the imported days too, at launch.
+        let movedImports = ActivityIngest.moveImports(context: context, from: from, to: to)
+        guard !moved.isEmpty || movedImports else { return }
 
         let blobs = ((try? context.fetch(FetchDescriptor<ActivityBlob>(predicate: #Predicate { $0.bandID == to }))) ?? [])
             .sorted { $0.fetchedAt > $1.fetchedAt }
@@ -489,7 +535,7 @@ final class AppModel: ObservableObject {
             }
         }
         ActivityIngest.deleteDerived(context: context, bandID: to, includingScores: true)
-        pendingRollup[to] = DayKey.current().adding(days: -(DailyRollup.maxDays - 1))
+        // Launch finds the days without scores and computes them (launchMaintenance).
         try? context.save()
     }
 
@@ -547,14 +593,39 @@ final class AppModel: ObservableObject {
     }
 
     /// Recomputes scores from the earliest touched day of each band; deferred while a session runs.
+    /// Older days than the last 90 take a while: they are done in steps, and `scoresSettled` waits.
     func runPendingRollups() {
-        guard !link.phase.isBusy, !pendingRollup.isEmpty else { return }
+        guard !link.phase.isBusy, !pendingRollup.isEmpty, historyRollup == nil else { return }
         let profile = Profile.load()
-        let work = pendingRollup
+        let work = pendingRollup.filter { self.band($0.key) != nil }
         pendingRollup = [:]
-        for (band, day) in work where self.band(band) != nil {
-            DailyRollup.recompute(context: context, bandID: band, from: day, profile: profile)
+        let recent = DayKey.current().adding(days: -(DailyRollup.maxDays - 1))
+        guard work.values.contains(where: { $0 < recent }) else {
+            for (band, day) in work { DailyRollup.recompute(context: context, bandID: band, from: day, profile: profile) }
+            return
         }
+        historyJobs += 1
+        historyRollup = Task {
+            let started = Date()
+            for (n, (band, day)) in work.enumerated() {
+                await DailyRollup.recomputeHistory(context: context, bandID: band, from: day, profile: profile, goOn: { self.band(band) != nil }) {
+                    self.historyRollupProgress((Double(n) + $0) / Double(work.count))
+                }
+            }
+            link.note(String(format: "scores: all days computed in %.1f s", Date().timeIntervalSince(started)))
+            historyJobs -= 1
+            historyRollup = nil
+            // What came in meanwhile.
+            runPendingRollups()
+        }
+    }
+
+    /// Runs the pending rollups and waits for the long ones.
+    func scoresSettled(progress: @escaping (Double) -> Void = { _ in }) async {
+        historyRollupProgress = progress
+        defer { historyRollupProgress = { _ in } }
+        runPendingRollups()
+        while let task = historyRollup { await task.value }
     }
 
     /// At launch: files below the current parser version, scores below the current algorithm.
@@ -569,18 +640,24 @@ final class AppModel: ObservableObject {
         }
         scheduleIngest()
         await waitForIngest()
+        // Imported history whose rows were dropped and not made again before the app was closed.
+        for (band, day) in await ingest.applyImports() { pendingRollup[band] = min(pendingRollup[band] ?? day, day) }
         let quiet = !link.phase.isBusy
         let summary = sessionIngest
         if quiet { sessionIngest = IngestSummary() }
+        for band in (try? context.fetch(FetchDescriptor<Band>())) ?? [] {
+            if let day = DailyRollup.firstUnscored(context: context, bandID: band.id) { pendingRollup[band.id] = min(pendingRollup[band.id] ?? day, day) }
+        }
         if DailyRollup.isStale(context: context) { rescoreAll() }
         runPendingRollups()
         if quiet, !summary.isEmpty { setCalibration(makeReport(summary, bandID: nil, outcome: "launch reparse")) }
     }
 
-    /// Every band, the last 90 days (algorithm or profile changed).
+    /// Every band, every day (algorithm or profile changed).
     func rescoreAll() {
-        let from = DayKey.current().adding(days: -(DailyRollup.maxDays - 1))
-        for band in (try? context.fetch(FetchDescriptor<Band>())) ?? [] { pendingRollup[band.id] = from }
+        for band in (try? context.fetch(FetchDescriptor<Band>())) ?? [] {
+            if let first = DailyRollup.recordedDays(context: context, bandID: band.id).min() { pendingRollup[band.id] = DayKey(index: first) }
+        }
         runPendingRollups()
     }
 
@@ -590,17 +667,94 @@ final class AppModel: ObservableObject {
         ingestBusy = true
         defer { ingestBusy = false }
         await waitForIngest()
+        historyJobs += 1
+        defer { historyJobs -= 1 }
         // Holds the ingest slot so files stored meanwhile wait for the next pass.
         let job = Task { await self.ingest.reparseAll() }
         ingestTask = Task { _ = await job.value }
         let summary = await job.value
         ingestTask = nil
         rescoreAll()
+        await scoresSettled()
         setCalibration(makeReport(summary, bandID: nil, outcome: "reparse all"))
         if ingestAgain {
             ingestAgain = false
             scheduleIngest()
         }
+    }
+
+    /// Reads a Mi Fitness data copy (docs/MIFITNESS-EXPORT.md) and stores its days for a band.
+    /// `progress`: 0 to 1. Throws MiFitnessCopy.Failure; nothing is stored then.
+    func importHistory(_ files: [URL], password: String?, for bandID: UUID,
+                       progress: @escaping @MainActor (Double) -> Void) async throws -> ImportOutcome {
+        try await importHistory(for: bandID, progress: progress) { try MiFitnessCopy.read(files, password: password, progress: $0) }
+    }
+
+    /// Stores what `read` finds. `quietly`: for a few days in the background, without the other
+    /// screens waiting.
+    func importHistory(for bandID: UUID, quietly: Bool = false, progress: @escaping @MainActor (Double) -> Void,
+                       read: @escaping @Sendable (@escaping (Double) -> Void) throws -> MiFitnessImport) async throws -> ImportOutcome {
+        guard !ingestBusy, !isDemo else { throw CancellationError() }
+        ingestBusy = true
+        defer { ingestBusy = false }
+        let started = Date()
+        let found = try await Task.detached(priority: .userInitiated) {
+            var shown = 0.0
+            return try read { share in
+                guard share - shown >= 0.01 else { return }
+                shown = share
+                Task { @MainActor in progress(share * 0.6) }
+            }
+        }.value
+        let readAt = Date()
+        if !quietly { historyJobs += 1 }
+        defer { if !quietly { historyJobs -= 1 } }
+        await waitForIngest()
+        guard band(bandID) != nil else { throw CancellationError() }
+        // Holds the ingest slot, as reparseAll does.
+        let job = Task { () -> Int in
+            let changed = await self.ingest.store(imported: found.days, bandID: bandID) { progress(0.6 + $0 * 0.2) }
+            let earliest = await self.ingest.applyImports { progress(0.8 + $0 * 0.1) }
+            for (band, day) in earliest { self.pendingRollup[band] = min(self.pendingRollup[band] ?? day, day) }
+            return changed
+        }
+        ingestTask = Task { _ = await job.value }
+        let changed = await job.value
+        ingestTask = nil
+        await scoresSettled { progress(0.9 + $0 * 0.1) }
+        if ingestAgain {
+            ingestAgain = false
+            scheduleIngest()
+        }
+        let outcome = ImportOutcome(found, changedDays: changed)
+        link.note(String(format: "import: %d days (%d new or changed), %d sleeps, %d workouts, %d rows (%d unreadable), steps match on %d of %d days, read %.1f s, stored %.1f s",
+                         outcome.days, changed, outcome.sleeps, outcome.workouts, found.rows, found.badRows,
+                         outcome.matchingStepDays, outcome.reportedStepDays, readAt.timeIntervalSince(started), Date().timeIntervalSince(readAt)))
+        return outcome
+    }
+
+    /// The same, as a job the import screen follows.
+    func startHistoryImport(_ files: [URL], password: String?, for bandID: UUID) {
+        historyImport.run(explain: Self.importProblem) { [weak self] progress in
+            guard let self else { throw CancellationError() }
+            return try await self.importHistory(files, password: password, for: bandID, progress: progress)
+        }
+    }
+
+    private static func importProblem(_ error: Error) -> String {
+        if let failure = error as? MiFitnessCopy.Failure { return failure.text }
+        if error is CancellationError { return String(localized: "Freeband is still working on your data. Try again in a moment.") }
+        return String(localized: "Couldn't read the file: \(error.localizedDescription)")
+    }
+
+    /// Takes a band's imported history away; what the band itself recorded stays.
+    func removeImportedHistory(_ bandID: UUID) {
+        guard !ingestBusy else { return }
+        // The folder would bring the days back.
+        if miFitnessFolder?.bandID == bandID { miFitnessFolder = nil }
+        guard let first = ingest.removeImports(bandID: bandID) else { return }
+        pendingRollup[bandID] = min(pendingRollup[bandID] ?? first, first)
+        runPendingRollups()
     }
 
     func band(_ id: UUID) -> Band? {

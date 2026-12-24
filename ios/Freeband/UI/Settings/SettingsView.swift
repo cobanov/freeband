@@ -65,6 +65,7 @@ struct SettingsView: View {
                             ListRow(title: String(localized: "Export JSON"), systemImage: "curlybraces", accessory: .none)
                         }
                         .buttonStyle(.fbRow)
+                        link(.importHistory, String(localized: "Import Mi Fitness history"), icon: "square.and.arrow.down")
                         Button { Task { await model.reparseAll() } } label: {
                             ListRow(title: String(localized: "Parse all files again"),
                                     value: model.ingestBusy ? String(localized: "Working…") : nil,
@@ -81,7 +82,7 @@ struct SettingsView: View {
                     Footnote(exportError ?? String(localized: "\(FBFormat.number(sampleCount)) readings on this phone. Parsing again rebuilds sleep, minutes and scores from the stored raw files."))
                     FBDestructiveButton(title: String(localized: "Delete data on this phone"),
                                         confirmTitle: String(localized: "Delete data"),
-                                        message: String(localized: "Readings, the band's raw files, sleep and scores are deleted. Bands and their keys stay. Data on the server isn't affected.")) {
+                                        message: String(localized: "Readings, the band's raw files, sleep, scores and imported history are deleted. Bands and their keys stay. Data on the server isn't affected.")) {
                         model.deleteAllData()
                     }
                 }

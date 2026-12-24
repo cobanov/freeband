@@ -318,7 +318,7 @@ struct AboutBandView: View {
                     }
                     VStack(alignment: .leading, spacing: FBSpace.xs) {
                         FBDestructiveButton(title: String(localized: "Remove band"),
-                                            message: String(localized: "This band's records, raw files, scores and key are deleted from this phone.")) {
+                                            message: String(localized: "This band's records, raw files, scores, imported history and key are deleted from this phone.")) {
                             model.remove(band)
                             dismiss()
                         }

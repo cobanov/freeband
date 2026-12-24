@@ -152,15 +152,37 @@ final class HealthHistory {
     }
 }
 
-/// Runs the band's queries and hands their rows to `content` as a HealthHistory.
+/// Hands the band's rows to `content` as a HealthHistory. While the whole history is being filled
+/// it says so instead: a hidden tab is drawn again after every change as well.
 struct BandHealthReader<Content: View>: View {
+    let band: Band
+    @ViewBuilder let content: (HealthHistory) -> Content
+    @EnvironmentObject private var model: AppModel
+
+    var body: some View {
+        if model.isFillingHistory {
+            VStack(spacing: FBSpace.s) {
+                ProgressView()
+                Text("Updating your history…").textStyle(.body).foregroundStyle(.textSecondary)
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .padding(.vertical, FBSpace.xl)
+            .accessibilityElement(children: .combine)
+        } else {
+            BandHealthQueries(band: band, content: content)
+        }
+    }
+}
+
+/// Runs the band's queries.
+private struct BandHealthQueries<Content: View>: View {
     let band: Band
     @Query private var scores: [DailyScore]
     @Query private var summaries: [DaySummary]
     @Query private var sleeps: [SleepRecord]
     private let content: (HealthHistory) -> Content
 
-    init(band: Band, @ViewBuilder content: @escaping (HealthHistory) -> Content) {
+    init(band: Band, content: @escaping (HealthHistory) -> Content) {
         self.band = band
         self.content = content
         let id = band.id

@@ -127,9 +127,14 @@ final class ActivityIngest {
         return changed
     }
 
-    /// Drops every derived row (and scores), marks every file unparsed, parses them all again.
+    /// Drops every derived row (and scores), marks every file unparsed, parses them all again and
+    /// puts imported history back.
     func reparseAll() async -> IngestSummary {
         refileMisfiled()
+        // Marked and saved before anything is dropped: should the app be closed in the middle, the
+        // next launch finishes both.
+        for row in importedDays() { row.appliedVersion = 0 }
+        try? context.save()
         Self.deleteDerived(context: context, bandID: nil, includingScores: true, keepingManual: true)
         let blobs = (try? context.fetch(FetchDescriptor<ActivityBlob>())) ?? []
         for blob in blobs {
@@ -138,7 +143,9 @@ final class ActivityIngest {
             blob.parseStatus = ParseStatus.pending.rawValue
         }
         try? context.save()
-        return await ingestPending()
+        let summary = await ingestPending()
+        await applyImports()
+        return summary
     }
 
     // MARK: ingest
@@ -168,7 +175,7 @@ final class ActivityIngest {
         var summary = IngestSummary()
         var minuteParts: [UUID: [DayKey: [MinuteDayDraft]]] = [:]
         var minuteHexes: [UUID: Set<String>] = [:]
-        var sleepBands = Set<UUID>()
+        var sleepDays: [UUID: Set<DayKey>] = [:]
 
         for (job, p) in zip(jobs, parsed) {
             // The blob may have been replaced or removed while parsing ran.
@@ -183,12 +190,19 @@ final class ActivityIngest {
             for s in out.sleeps {
                 context.insert(SleepRecord(bandID: job.bandID, draft: s))
                 if s.rrBeats > 0 { context.insert(SleepRR(bandID: job.bandID, draft: s)) }
-                sleepBands.insert(job.bandID)
+            }
+            // A file written again can also have lost its night, which then lets another one count.
+            if out.kind == .sleepDetails || out.kind == .sleepStages {
+                sleepDays[job.bandID, default: []].formUnion(out.sleeps.map(\.day) + [Self.fileDay(job.hex)])
             }
             // A manual samples file keeps its id while its content changes: a Band 10 Pro hands
             // over only the readings taken since the last fetch. So readings are added, never
             // replaced, and one already stored (same time and kind) is not added twice.
-            for m in out.manual where !hasManualReading(job.bandID, m) {
+            // One that came with an import makes room for the band's own.
+            for m in out.manual {
+                let same = manualReadings(job.bandID, m)
+                guard same.allSatisfy({ ImportSource.isImported($0.sourceFileID) }) else { continue }
+                for row in same { context.delete(row) }
                 context.insert(ManualReading(bandID: job.bandID, draft: m))
             }
             for w in out.workouts { context.insert(Workout(bandID: job.bandID, draft: w)) }
@@ -219,9 +233,216 @@ final class ActivityIngest {
             summary.minuteDays[band] = rebuilt.drafts
             summary.touchedDays[band, default: []].formUnion(rebuilt.days)
         }
-        for band in sleepBands { reconcileSleeps(bandID: band) }
+        // rebuildMinuteDays has already put imported minutes under the new ones.
+        for (band, days) in summary.touchedDays where settleImports(bandID: band, days: days, withMinutes: false) {
+            sleepDays[band, default: []].formUnion(days)
+        }
+        for (band, days) in sleepDays { reconcileSleeps(bandID: band, days: days) }
         try? context.save()
         return summary
+    }
+
+    // MARK: imported history
+
+    /// Bump when what the other rows get from an ImportedDay changes; they are made again at launch.
+    static let importVersion = 1
+
+    /// Days handled between two pauses, so the screen keeps up.
+    private static let importBatch = 30
+
+    private func importedDays(bandID: UUID? = nil) -> [ImportedDay] {
+        let sort = [SortDescriptor(\ImportedDay.dayIndex)]
+        guard let id = bandID else { return (try? context.fetch(FetchDescriptor<ImportedDay>(sortBy: sort))) ?? [] }
+        return (try? context.fetch(FetchDescriptor<ImportedDay>(predicate: #Predicate { $0.bandID == id }, sortBy: sort))) ?? []
+    }
+
+    private func importedDays(bandID: UUID, from lo: Int, to hi: Int) -> [ImportedDay] {
+        (try? context.fetch(FetchDescriptor<ImportedDay>(
+            predicate: #Predicate { $0.bandID == bandID && $0.dayIndex >= lo && $0.dayIndex <= hi },
+            sortBy: [SortDescriptor(\.dayIndex)]))) ?? []
+    }
+
+    /// Stores the days of a Mi Fitness copy for a band. Days already stored are added to, and one
+    /// that brings nothing new is left alone. Returns how many days are new or changed;
+    /// `applyImports` then puts them on the screens.
+    func store(imported days: [ImportedDayDraft], bandID: UUID, progress: (Double) -> Void = { _ in }) async -> Int {
+        var changed = 0
+        let sorted = days.sorted { $0.day < $1.day }
+        for start in stride(from: 0, to: sorted.count, by: Self.importBatch) {
+            let batch = sorted[start ..< min(start + Self.importBatch, sorted.count)]
+            guard let first = batch.first, let last = batch.last else { continue }
+            var known: [Int: ImportedDay] = [:]
+            for row in importedDays(bandID: bandID, from: first.day.index, to: last.day.index) { known[row.dayIndex] = row }
+            for draft in batch {
+                guard let row = known[draft.day.index] else {
+                    context.insert(ImportedDay(bandID: bandID, draft: draft))
+                    changed += 1
+                    continue
+                }
+                let before = row.draft
+                let merged = before.merged(with: draft)
+                if merged != before {
+                    row.update(from: merged)
+                    changed += 1
+                }
+            }
+            try? context.save()
+            progress(Double(start + batch.count) / Double(sorted.count))
+            await Task.yield()
+        }
+        return changed
+    }
+
+    /// Makes the other rows from every imported day that has none yet: after an import, after
+    /// everything was dropped to be parsed again, and at launch when either was cut short.
+    /// Returns the earliest day per band.
+    @discardableResult
+    func applyImports(progress: (Double) -> Void = { _ in }) async -> [UUID: DayKey] {
+        let current = Self.importVersion
+        let waiting = #Predicate<ImportedDay> { $0.appliedVersion < current }
+        let total = (try? context.fetchCount(FetchDescriptor<ImportedDay>(predicate: waiting))) ?? 0
+        var earliest: [UUID: DayKey] = [:]
+        var done = 0
+        while done < total {
+            // Fetched anew each time: rows may be deleted during a pause.
+            var next = FetchDescriptor<ImportedDay>(predicate: waiting, sortBy: [SortDescriptor(\.dayIndex)])
+            next.fetchLimit = Self.importBatch
+            let batch = (try? context.fetch(next)) ?? []
+            guard !batch.isEmpty else { break }
+            for (band, rows) in Dictionary(grouping: batch, by: \.bandID) {
+                let days = Set(rows.map { DayKey(index: $0.dayIndex) })
+                settleImports(bandID: band, days: days, withMinutes: true)
+                reconcileSleeps(bandID: band, days: days)
+                for row in rows { row.appliedVersion = current }
+                earliest[band] = [earliest[band], days.min()].compactMap { $0 }.min()
+            }
+            try? context.save()
+            done += batch.count
+            progress(Double(done) / Double(total))
+            await Task.yield()
+        }
+        return earliest
+    }
+
+    /// Brings the rows of these days in line with what the band and the import have for them; the
+    /// band's own data wins (docs/MIFITNESS-EXPORT.md section 7). Doing it again changes nothing.
+    /// Which sleep of an overlapping pair counts is reconcileSleeps' part: true when it has to run.
+    @discardableResult
+    private func settleImports(bandID: UUID, days: Set<DayKey>, withMinutes: Bool) -> Bool {
+        guard let first = days.min()?.index, let last = days.max()?.index else { return false }
+        // A workout of the band can start the day before the imported one it overlaps, or after.
+        let lo = first - 1, hi = last + 1
+        let imports = importedDays(bandID: bandID, from: lo, to: hi).map(\.draft)
+        guard !imports.isEmpty else { return false }
+
+        let minuteRows = (try? context.fetch(FetchDescriptor<MinuteDay>(
+            predicate: #Predicate { $0.bandID == bandID && $0.dayIndex >= lo && $0.dayIndex <= hi }))) ?? []
+        let minutes = Dictionary(grouping: minuteRows, by: \.dayIndex)
+        let summaries = Dictionary(grouping: (try? context.fetch(FetchDescriptor<DaySummary>(
+            predicate: #Predicate { $0.bandID == bandID && $0.dayIndex >= lo && $0.dayIndex <= hi }))) ?? [], by: \.dayIndex)
+        let sleeps = ((try? context.fetch(FetchDescriptor<SleepRecord>(
+            predicate: #Predicate { $0.bandID == bandID && $0.dayIndex >= lo && $0.dayIndex <= hi }))) ?? [])
+            .filter { ImportSource.isImported($0.sourceFileID) }
+        let workouts = (try? context.fetch(FetchDescriptor<Workout>(
+            predicate: #Predicate { $0.bandID == bandID && $0.dayIndex >= lo && $0.dayIndex <= hi }))) ?? []
+        let bandWorkouts = workouts.filter { !ImportSource.isImported($0.sourceFileID) }
+        let readings = Dictionary(grouping: (try? context.fetch(FetchDescriptor<ManualReading>(
+            predicate: #Predicate { $0.bandID == bandID && $0.dayIndex >= lo && $0.dayIndex <= hi }))) ?? [], by: \.dayIndex)
+
+        var mixed = Set<DayKey>()
+        var newSleeps = false
+        for imported in imports {
+            let index = imported.day.index
+
+            if imported.hasMinutes {
+                if let row = minutes[index]?.first {
+                    if withMinutes {
+                        if row.isImported { row.update(imported: imported) } else { mixed.insert(imported.day) }
+                    }
+                } else {
+                    context.insert(MinuteDay(bandID: bandID, imported: imported))
+                }
+            }
+
+            let rows = summaries[index] ?? []
+            let stored = rows.filter { ImportSource.isImported($0.sourceFileID) }
+            let wanted = rows.count > stored.count ? nil : imported.records.summary
+            if stored.count != (wanted == nil ? 0 : 1) || stored.first?.draft != wanted {
+                for row in stored { context.delete(row) }
+                if let wanted { context.insert(DaySummary(bandID: bandID, draft: wanted)) }
+            }
+
+            var kept = Set<String>()
+            for record in sleeps where record.dayIndex == index {
+                var draft = record.draft()
+                draft.isPrimary = true
+                if imported.records.sleeps.contains(draft), kept.insert(record.sourceFileID).inserted { continue }
+                context.delete(record)
+            }
+            for sleep in imported.records.sleeps where !kept.contains(sleep.sourceFileID) {
+                context.insert(SleepRecord(bandID: bandID, draft: sleep))
+                newSleeps = true
+            }
+
+            for row in workouts where row.dayIndex == index && ImportSource.isImported(row.sourceFileID) { context.delete(row) }
+            for workout in imported.records.workouts where !bandWorkouts.contains(where: { $0.start < workout.end && workout.start < $0.end }) {
+                context.insert(Workout(bandID: bandID, draft: workout))
+            }
+
+            let there = readings[index] ?? []
+            var missing: [String: ManualReadingDraft] = [:]
+            for reading in imported.records.readings ?? []
+            where !there.contains(where: { $0.ts == reading.ts && $0.kind == reading.kind && !ImportSource.isImported($0.sourceFileID) }) {
+                missing[reading.sourceFileID] = reading
+            }
+            for row in there where ImportSource.isImported(row.sourceFileID) {
+                if missing[row.sourceFileID]?.value == row.value { missing[row.sourceFileID] = nil } else { context.delete(row) }
+            }
+            for reading in missing.values { context.insert(ManualReading(bandID: bandID, draft: reading)) }
+        }
+        try? context.save()
+        if !mixed.isEmpty { _ = rebuildMinuteDays(bandID: bandID, newParts: [:], batch: [], also: mixed) }
+        return newSleeps
+    }
+
+    /// Takes a band's imported history away again; what the band itself recorded stays. Returns the
+    /// first day it covered.
+    func removeImports(bandID: UUID) -> DayKey? {
+        let days = Set(importedDays(bandID: bandID).map { DayKey(index: $0.dayIndex) })
+        guard let first = days.min() else { return nil }
+        try? context.delete(model: ImportedDay.self, where: #Predicate { $0.bandID == bandID })
+        try? context.save()
+        for row in (try? context.fetch(FetchDescriptor<DaySummary>(predicate: #Predicate { $0.bandID == bandID }))) ?? []
+        where ImportSource.isImported(row.sourceFileID) { context.delete(row) }
+        for row in (try? context.fetch(FetchDescriptor<SleepRecord>(predicate: #Predicate { $0.bandID == bandID }))) ?? []
+        where ImportSource.isImported(row.sourceFileID) { context.delete(row) }
+        for row in (try? context.fetch(FetchDescriptor<Workout>(predicate: #Predicate { $0.bandID == bandID }))) ?? []
+        where ImportSource.isImported(row.sourceFileID) { context.delete(row) }
+        for row in (try? context.fetch(FetchDescriptor<ManualReading>(predicate: #Predicate { $0.bandID == bandID }))) ?? []
+        where ImportSource.isImported(row.sourceFileID) { context.delete(row) }
+        _ = rebuildMinuteDays(bandID: bandID, newParts: [:], batch: [], also: days)
+        reconcileSleeps(bandID: bandID, days: days)
+        try? context.save()
+        // Gone at once; the rollup that follows would only get to them in time.
+        let left = DailyRollup.recordedDays(context: context, bandID: bandID)
+        for row in (try? context.fetch(FetchDescriptor<DailyScore>(predicate: #Predicate { $0.bandID == bandID }))) ?? []
+        where days.contains(row.dayKey) && !left.contains(row.dayIndex) { context.delete(row) }
+        try? context.save()
+        return first
+    }
+
+    /// Gives one band's imported days to another (the same band added twice). Where both have a day
+    /// the receiver's stays. True when there were any; the receiver's rows are then to be made again.
+    static func moveImports(context: ModelContext, from: UUID, to: UUID) -> Bool {
+        let moved = (try? context.fetch(FetchDescriptor<ImportedDay>(predicate: #Predicate { $0.bandID == from }))) ?? []
+        guard !moved.isEmpty else { return false }
+        let own = (try? context.fetch(FetchDescriptor<ImportedDay>(predicate: #Predicate { $0.bandID == to }))) ?? []
+        let days = Set(own.map(\.dayIndex))
+        for row in moved {
+            if days.contains(row.dayIndex) { context.delete(row) } else { row.bandID = to }
+        }
+        for row in own + moved { row.appliedVersion = 0 }
+        return true
     }
 
     // MARK: rows
@@ -230,11 +451,10 @@ final class ActivityIngest {
         try? context.fetch(FetchDescriptor<ActivityBlob>(predicate: #Predicate { $0.bandID == bandID && $0.fileID == hex })).first
     }
 
-    private func hasManualReading(_ bandID: UUID, _ m: ManualReadingDraft) -> Bool {
+    private func manualReadings(_ bandID: UUID, _ m: ManualReadingDraft) -> [ManualReading] {
         let ts = m.ts
         let kind = m.kind
-        let found = try? context.fetchCount(FetchDescriptor<ManualReading>(predicate: #Predicate { $0.bandID == bandID && $0.ts == ts && $0.kind == kind }))
-        return (found ?? 0) > 0
+        return (try? context.fetch(FetchDescriptor<ManualReading>(predicate: #Predicate { $0.bandID == bandID && $0.ts == ts && $0.kind == kind }))) ?? []
     }
 
     /// Rows that come from exactly one file. Manual readings are not among them (see ingest).
@@ -245,15 +465,24 @@ final class ActivityIngest {
         try? context.delete(model: Workout.self, where: #Predicate { $0.bandID == bandID && $0.sourceFileID == hex })
     }
 
-    /// Rebuilds every minute day a file of this batch feeds (now or before): the new parts plus
-    /// the parts of the day's other source files, parsed again from the store.
-    private func rebuildMinuteDays(bandID: UUID, newParts: [DayKey: [MinuteDayDraft]], batch: Set<String>)
+    /// Rebuilds every minute day a file of this batch feeds (now or before), and the days in `also`:
+    /// the new parts plus the parts of the day's other source files, parsed again from the store,
+    /// and what an import has for the minutes no file covers.
+    private func rebuildMinuteDays(bandID: UUID, newParts: [DayKey: [MinuteDayDraft]], batch: Set<String>, also: Set<DayKey> = [])
         -> (drafts: [MinuteDayDraft], days: Set<DayKey>) {
-        let rows = (try? context.fetch(FetchDescriptor<MinuteDay>(predicate: #Predicate { $0.bandID == bandID }))) ?? []
+        // The days a file fed before are near its time stamp, so years of other days stay unread.
+        let near = batch.map { Self.fileDay($0).index }
+        let span = near + newParts.keys.map(\.index) + also.map(\.index)
+        guard let first = span.min(), let last = span.max() else { return ([], []) }
+        let lo = first - 2, hi = last + 2
+        let rows = (try? context.fetch(FetchDescriptor<MinuteDay>(
+            predicate: #Predicate { $0.bandID == bandID && $0.dayIndex >= lo && $0.dayIndex <= hi }))) ?? []
         var byDay: [Int: [MinuteDay]] = [:]
         for row in rows { byDay[row.dayIndex, default: []].append(row) }
+        var imported: [Int: ImportedDayDraft] = [:]
+        for row in importedDays(bandID: bandID, from: lo, to: hi) { imported[row.dayIndex] = row.draft }
 
-        var days = Set(newParts.keys)
+        var days = Set(newParts.keys).union(also)
         for row in rows where row.sourceFileIDs.contains(where: batch.contains) { days.insert(row.dayKey) }
 
         var cache: [String: [MinuteDayDraft]] = [:]
@@ -272,9 +501,12 @@ final class ActivityIngest {
         for day in days.sorted() {
             let existing = byDay[day.index] ?? []
             var all = newParts[day] ?? []
-            let others = Set(existing.flatMap(\.sourceFileIDs)).subtracting(batch)
+            let others = Set(existing.flatMap(\.sourceFileIDs)).subtracting(batch).subtracting([ImportSource.miFitness])
             for hex in others.sorted() { all += parts(of: hex).filter { $0.day == day } }
-            let merged = IngestMapper.mergeMinuteParts(all)
+            let part = imported[day.index].flatMap { $0.hasMinutes ? $0.minutePart : nil }
+            // What the reports and webhooks get is the band's own part.
+            if let own = IngestMapper.mergeMinuteParts(all) { drafts.append(own) }
+            let merged = IngestMapper.mergeMinuteParts(all, imported: part)
             for (i, row) in existing.enumerated() {
                 if i == 0, let merged {
                     row.update(from: merged)
@@ -283,22 +515,35 @@ final class ActivityIngest {
                 }
             }
             if existing.isEmpty, let merged { context.insert(MinuteDay(bandID: bandID, draft: merged)) }
-            if let merged { drafts.append(merged) }
         }
         return (drafts, days)
     }
 
     /// Marks, for every set of records that describe the same sleep, the one analytics uses.
-    private func reconcileSleeps(bandID: UUID) {
-        let records = (try? context.fetch(FetchDescriptor<SleepRecord>(predicate: #Predicate { $0.bandID == bandID },
-                                                                       sortBy: [SortDescriptor(\.bedTime)]))) ?? []
+    /// Only around `days`, so years of other nights stay unread. Sleeps that overlap end at most a
+    /// day apart: those a day off may change too, and are judged against one more day on each side
+    /// (and one for a change of time zone).
+    private func reconcileSleeps(bandID: UUID, days: Set<DayKey>) {
+        guard let first = days.min()?.index, let last = days.max()?.index else { return }
+        let lo = first - 4, hi = last + 4
+        let records = (try? context.fetch(FetchDescriptor<SleepRecord>(
+            predicate: #Predicate { $0.bandID == bandID && $0.dayIndex >= lo && $0.dayIndex <= hi },
+            sortBy: [SortDescriptor(\.bedTime)]))) ?? []
         let flags = IngestMapper.primaryFlags(records.map { $0.draft() })
-        for (record, flag) in zip(records, flags) where record.isPrimary != flag { record.isPrimary = flag }
+        for (record, flag) in zip(records, flags) where record.isPrimary != flag && record.dayIndex >= first - 2 && record.dayIndex <= last + 2 {
+            record.isPrimary = flag
+        }
+    }
+
+    /// The day of a file's time stamp, in UTC: what it feeds is at most a day away.
+    private static func fileDay(_ hex: String) -> DayKey {
+        DayKey(date: Date(timeIntervalSince1970: TimeInterval(IngestMapper.fileOrder(hex))), offsetMinutes: 0)
     }
 
     // MARK: wiping
 
-    /// Deletes the derived rows of one band (or all bands), keeping the raw files.
+    /// Deletes the derived rows of one band (or all bands), keeping the raw files and what was
+    /// imported (ImportedDay), which they are made from.
     /// `keepingManual`: for parsing everything again. The stored manual samples file holds only
     /// the band's newest batch, so earlier readings could not be rebuilt from it.
     static func deleteDerived(context: ModelContext, bandID: UUID?, includingScores: Bool, keepingManual: Bool = false) {
