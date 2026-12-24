@@ -55,6 +55,24 @@
         }
       }
     },
+    "NSFaceIDUsageDescription": {
+      "comment": "Privacy - Face ID Usage Description",
+      "extractionState": "extracted_with_value",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "new",
+            "value": "Freeband asks for Face ID before it shows your band's key."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Freeband, bandının anahtarını göstermeden önce Face ID ister."
+          }
+        }
+      }
+    },
     "NSLocationWhenInUseUsageDescription": {
       "comment": "Privacy - Location When In Use Usage Description",
       "extractionState": "extracted_with_value",

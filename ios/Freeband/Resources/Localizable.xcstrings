@@ -1828,26 +1828,6 @@
         }
       }
     },
-    "Paste the 32-character key you got from another tool. Freeband stores it only in this phone's keychain.": {
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Başka bir araçtan aldığın 32 karakterlik anahtarı yapıştır. Freeband onu yalnızca bu telefonun anahtar zincirinde saklar."
-          }
-        }
-      }
-    },
-    "32-character key": {
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "32 karakterlik anahtar"
-          }
-        }
-      }
-    },
     "Which band is it for?": {
       "localizations": {
         "tr": {
@@ -1924,6 +1904,146 @@
           "stringUnit": {
             "state": "translated",
             "value": "Anahtarı değiştir"
+          }
+        }
+      }
+    },
+    "This backup is incomplete or has other text after it. Copy it again: the whole line and nothing else.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu yedek eksik ya da sonunda başka bir metin var. Yeniden kopyala: satırın tamamını, başka hiçbir şey olmadan."
+          }
+        }
+      }
+    },
+    "Paste a backup from Freeband, or the 32-character key you got from another tool. Freeband stores it only in this phone's keychain.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Freeband'den aldığın yedeği ya da başka bir araçtan aldığın 32 karakterlik anahtarı yapıştır. Freeband onu yalnızca bu telefonun anahtar zincirinde saklar."
+          }
+        }
+      }
+    },
+    "Backup or key": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yedek ya da anahtar"
+          }
+        }
+      }
+    },
+    "Backup of %@": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ yedeği"
+          }
+        }
+      }
+    },
+    "Back up the key": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Anahtarı yedekle"
+          }
+        }
+      }
+    },
+    "Freeband can't connect to the band without this key, and deleting Freeband deletes the key too.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Freeband bu anahtar olmadan banda bağlanamaz. Freeband'i silersen anahtar da silinir."
+          }
+        }
+      }
+    },
+    "Anyone who has this key can connect to your band and read its data. Keep it somewhere private, such as a password manager.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu anahtarı ele geçiren herkes bandına bağlanıp verilerini okuyabilir. Onu parola yöneticisi gibi özel bir yerde sakla."
+          }
+        }
+      }
+    },
+    "Save the whole text. To use it, tap “I already have the key” when you set up Freeband.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Metnin tamamını kaydet. Kullanmak için Freeband'i kurarken “Anahtar bende var”a dokun."
+          }
+        }
+      }
+    },
+    "Freeband asks for Face ID, Touch ID or your passcode first.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Freeband önce Face ID, Touch ID ya da parolanı ister."
+          }
+        }
+      }
+    },
+    "Show the key": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Anahtarı göster"
+          }
+        }
+      }
+    },
+    "Copied. It leaves the clipboard after %lld minutes.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kopyalandı. %lld dakika sonra panodan silinir."
+          }
+        }
+      }
+    },
+    "This iPhone has no passcode, so anyone holding it could take the key. Set one in the Settings app, then come back.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu iPhone'un parolası yok, bu yüzden onu eline alan herkes anahtarı alabilir. Ayarlar uygulamasında bir parola belirle, sonra geri dön."
+          }
+        }
+      }
+    },
+    "Couldn't confirm it's you. Try again.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sen olduğun doğrulanamadı. Tekrar dene."
+          }
+        }
+      }
+    },
+    "Show your band's key": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bandının anahtarını göster"
           }
         }
       }

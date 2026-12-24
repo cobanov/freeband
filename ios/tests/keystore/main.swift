@@ -1,4 +1,4 @@
-// Checks KeyLoader against synthetic Mi Fitness caches, and KeyEntry against keys entered by hand.
+// Checks KeyLoader against synthetic Mi Fitness caches, KeyEntry against keys entered by hand, and KeyBackup.
 // Build: swiftc ../../Freeband/Band/KeyStore.swift main.swift -o /tmp/kstest
 import Foundation
 import SQLite3
@@ -131,3 +131,47 @@ precondition(unproven.adding([typo], to: [typo], for: bandB) == [typo], "lost a 
 unproven.refuse([typo], for: bandB)
 precondition(unproven.adding([good], to: [typo], for: bandB) == [good], "kept a key refused twice")
 print("OK refused keys give way")
+
+// 11. a backup is one readable line that names the band
+let hex2 = String(repeating: "c", count: 32)
+let line = "Freeband key for Xiaomi Smart Band 10 5E6F: \(hex)"
+let written: [(String, String?, [String], String)] = [
+    ("Xiaomi Smart Band 10 5E6F", "5E6F", [hex], line),
+    ("Xiaomi Smart Band 10", "5E6F", [hex], line),
+    ("Xiaomi Smart Band 10  5e6f", "5E6F", [hex, hex2], "Freeband key for Xiaomi Smart Band 10 5e6f: \(hex) \(hex2)"),
+    ("Band: mine", "5E6F", [hex], "Freeband key for Band mine 5E6F: \(hex)"),
+    ("", "5E6F", [hex], "Freeband key for 5E6F: \(hex)"),
+    ("Xiaomi Smart Band 10", nil, [hex], "Freeband key for Xiaomi Smart Band 10: \(hex)"),
+    ("", nil, [hex], "Freeband key: \(hex)"),
+]
+for (name, suffix, keys, expected) in written {
+    let text = KeyBackup.text(name: name, suffix: suffix, keys: keys)
+    precondition(text == expected, "backup of \(name): \(text)")
+    let back = try! KeyBackup.keys(from: text)!
+    precondition(back.map(\.hex) == keys && back.allSatisfy { $0.macSuffix == suffix }, "reading back \(name)")
+}
+precondition(try! KeyBackup.keys(from: line)! == [BandKey(name: "Xiaomi Smart Band 10 5E6F", mac: "5E6F", hex: hex)])
+print("OK backups:", KeyBackup.text(name: "Xiaomi Smart Band 10", suffix: "5E6F", keys: [String(repeating: "0", count: 32)]))
+
+// 12. what a notes app or a mail does to the line doesn't matter
+for text in [line.uppercased(), line.lowercased(), "  \(line)\r\n", "Band key, Dec\n\n\(line)\n",
+             line.replacingOccurrences(of: " ", with: "\u{00A0}"),
+             line.replacingOccurrences(of: " ", with: "\n"),
+             "Freeband key for Xiaomi Smart\nBand 10 5E6F:\n0011223344556677\n8899aabbccddeeff"] {
+    let back = try! KeyBackup.keys(from: text)
+    precondition(back?.count == 1 && back?[0].hex == hex && back?[0].macSuffix == "5E6F", "refused a good backup")
+}
+print("OK backups after a notes app")
+
+// 13. a cut or extended backup is refused without repeating it, and a bare key isn't a backup
+for text in [String(line.dropLast()), line + "0", line + " " + String(hex2.dropLast()), "Freeband key for Xiaomi Smart Band 10 5E6F:",
+             line + "\nsaved in December", String(line.dropLast()) + "g", line + "," + hex2] {
+    do { _ = try KeyBackup.keys(from: text); preconditionFailure("accepted a damaged backup") } catch {
+        precondition(error as? KeyBackup.Problem == .damaged, "\(error)")
+        precondition(!error.localizedDescription.contains(hex.prefix(8)), "a refusal repeats the key")
+    }
+}
+for text in ["", hex, "0x" + hex, "Xiaomi Smart Band 10 5E6F", "Freeband key"] {
+    precondition(try! KeyBackup.keys(from: text) == nil, "not a backup")
+}
+print("OK damaged backups:", KeyBackup.Problem.damaged.localizedDescription)

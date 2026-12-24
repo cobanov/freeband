@@ -51,7 +51,7 @@ Read your Xiaomi Smart Band 10 / 10 Pro, Redmi Watch 5 Active or Xiaomi Watch S1
 ## How it works
 
 1. iOS keeps the band connected, so the app picks it up again without pairing: service `FE95` with characteristics `005E` (notify) and `005F` (write). Older bands such as the Watch S1 Active offer the BLE V1 channel instead (`0051`, `0052`, `0053`), which has its own framing and encrypts each message with AES-CCM ([`docs/BLE-V1.md`](docs/BLE-V1.md)) in place of step 4; the key, the handshake and the activity files are the same.
-2. The 16-byte auth key is created by Xiaomi's server when the band is first paired in Mi Fitness. On iPhone it sits in the Mi Fitness folder in the Files app. Freeband asks you to pick that folder, reads the key on the phone and keeps it in the Keychain. A key you already have can be pasted instead.
+2. The 16-byte auth key is created by Xiaomi's server when the band is first paired in Mi Fitness. On iPhone it sits in the Mi Fitness folder in the Files app. Freeband asks you to pick that folder, reads the key on the phone and keeps it in the Keychain. A key you already have, or a backup made in Freeband, can be pasted instead.
 3. Handshake:
    - The phone and band swap nonces.
    - HKDF-SHA256 (`"miwear-auth"`) turns the key and nonces into session keys.
@@ -125,6 +125,7 @@ Freeband isn't on the App Store yet, so for now you build it from source. You ne
 ## Using it with your band
 
 - **Never unpair the band in Mi Fitness and never factory-reset it.** Either one changes the key, and you would need Mi Fitness again to get the new one.
+- **Back up the key.** Deleting Freeband deletes its copy. Band › About this band › Back up the key shows it as text after Face ID or the passcode; keep that somewhere private, because anyone who has it can read the band. To use it on a fresh install, tap I already have the key.
 - Pairing a brand-new band without Mi Fitness isn't possible yet: the key comes from Xiaomi's server.
 - Mi Fitness and Freeband can't hold the band's channel at the same time. Close Mi Fitness while Freeband syncs.
 - Mi Fitness acknowledges activity files, and the band then deletes them. To keep your history for Freeband, turn off Mi Fitness's background refresh or offload the app. Offloading keeps its folder, and the key with it.

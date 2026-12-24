@@ -275,8 +275,9 @@ private struct ChoiceRow: View {
     }
 }
 
-/// The key typed or pasted, for someone who has it from another tool. A key alone doesn't say
-/// which band it opens, so this asks: the bands iOS is connected to, or the end of a band's name.
+/// The key typed or pasted, for someone who has a backup or got the key from another tool. A backup
+/// names its band. A key alone doesn't say which band it opens, so this asks: the bands iOS is
+/// connected to, or the end of a band's name.
 private struct KeyEntryStep: View {
     let useFolder: () -> Void
     let done: ([Band]) -> Void
@@ -298,16 +299,16 @@ private struct KeyEntryStep: View {
             VStack(alignment: .leading, spacing: FBSpace.m) {
                 StepTitle(text: String(localized: "Enter your band's key"))
                     .padding(.top, FBSpace.m)
-                Text("Paste the 32-character key you got from another tool. Freeband stores it only in this phone's keychain.")
+                Text("Paste a backup from Freeband, or the 32-character key you got from another tool. Freeband stores it only in this phone's keychain.")
                     .textStyle(.body)
                     .foregroundStyle(.textBody)
                     .fixedSize(horizontal: false, vertical: true)
 
                 VStack(alignment: .leading, spacing: FBSpace.xs) {
                     HStack(spacing: FBSpace.s) {
-                        TextField(String(localized: "32-character key"), text: $key, axis: .vertical)
+                        TextField(String(localized: "Backup or key"), text: $key, axis: .vertical)
                             .font(.system(.body, design: .monospaced))
-                            .lineLimit(1...4)
+                            .lineLimit(1...6)
                             .plainEntry()
                             .privacySensitive()
                         // The system's own button, so iOS doesn't ask before each paste. It draws a
@@ -321,33 +322,16 @@ private struct KeyEntryStep: View {
                     if let keyProblem { problem(keyProblem) }
                 }
 
-                VStack(alignment: .leading, spacing: FBSpace.xs) {
-                    if !connected.isEmpty {
-                        Text("Which band is it for?")
-                            .textStyle(.body)
-                            .foregroundStyle(.textSecondary)
-                        ListCard {
-                            ForEach(connected, id: \.self) { name in
-                                ChoiceRow(title: name, picked: choice == .connected(name), last: false) { choice = .connected(name) }
-                            }
-                            ChoiceRow(title: String(localized: "Another band"), picked: choice == .other, last: true) { choice = .other }
-                        }
+                if let backupName {
+                    Label {
+                        Text("Backup of \(backupName)").fixedSize(horizontal: false, vertical: true)
+                    } icon: {
+                        Image(systemName: "checkmark.circle.fill").foregroundStyle(.action)
                     }
-                    if typesEnding {
-                        Text("Last 4 characters of the band's Bluetooth name")
-                            .textStyle(.body)
-                            .foregroundStyle(.textSecondary)
-                            .fixedSize(horizontal: false, vertical: true)
-                        TextField(text: $ending, prompt: Text(verbatim: "5E6F")) { Text("Last 4 characters of the band's Bluetooth name") }
-                            .font(.system(.body, design: .monospaced))
-                            .plainEntry()
-                            .padding(FBSpace.s)
-                            .fbCardBackground()
-                    }
-                    if let bandProblem { problem(bandProblem) }
-                    if typesEnding {
-                        Footnote(String(localized: "The name is in Settings › Bluetooth. “Xiaomi Smart Band 10 5E6F” ends in 5E6F."))
-                    }
+                    .textStyle(.body)
+                    .foregroundStyle(.textPrimary)
+                } else {
+                    bandQuestion
                 }
 
                 Button(String(localized: "Use the Mi Fitness folder"), action: useFolder)
@@ -366,6 +350,43 @@ private struct KeyEntryStep: View {
         .onChange(of: choice) { bandProblem = nil }
     }
 
+    private var bandQuestion: some View {
+        VStack(alignment: .leading, spacing: FBSpace.xs) {
+            if !connected.isEmpty {
+                Text("Which band is it for?")
+                    .textStyle(.body)
+                    .foregroundStyle(.textSecondary)
+                ListCard {
+                    ForEach(connected, id: \.self) { name in
+                        ChoiceRow(title: name, picked: choice == .connected(name), last: false) { choice = .connected(name) }
+                    }
+                    ChoiceRow(title: String(localized: "Another band"), picked: choice == .other, last: true) { choice = .other }
+                }
+            }
+            if typesEnding {
+                Text("Last 4 characters of the band's Bluetooth name")
+                    .textStyle(.body)
+                    .foregroundStyle(.textSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                TextField(text: $ending, prompt: Text(verbatim: "5E6F")) { Text("Last 4 characters of the band's Bluetooth name") }
+                    .font(.system(.body, design: .monospaced))
+                    .plainEntry()
+                    .padding(FBSpace.s)
+                    .fbCardBackground()
+            }
+            if let bandProblem { problem(bandProblem) }
+            if typesEnding {
+                Footnote(String(localized: "The name is in Settings › Bluetooth. “Xiaomi Smart Band 10 5E6F” ends in 5E6F."))
+            }
+        }
+    }
+
+    /// The band a pasted backup is for; nil for a bare key, or a backup that doesn't say.
+    private var backupName: String? {
+        guard let lead = (try? KeyBackup.keys(from: key))?.first, let suffix = lead.macSuffix else { return nil }
+        return lead.name.isEmpty ? suffix : lead.name
+    }
+
     /// No band to pick from, or the one wanted isn't among them.
     private var typesEnding: Bool { connected.isEmpty || choice == .other }
 
@@ -379,8 +400,14 @@ private struct KeyEntryStep: View {
     private func submit() {
         keyProblem = nil
         bandProblem = nil
-        var hex: String?
-        do { hex = try KeyEntry.key(from: key) } catch { keyProblem = error.localizedDescription }
+        var entered: [BandKey] = []
+        do {
+            if let backup = try KeyBackup.keys(from: key) { entered = backup } else { entered = [BandKey(hex: try KeyEntry.key(from: key))] }
+        } catch { keyProblem = error.localizedDescription }
+        if backupName != nil {
+            done(model.add(keys: entered))
+            return
+        }
 
         var name = ending
         if !typesEnding, case .connected(let picked) = choice { name = picked }
@@ -389,13 +416,13 @@ private struct KeyEntryStep: View {
             bandProblem = typesEnding ? String(localized: "Enter the 4 characters at the end of the band's name: digits and the letters A to F.")
                                       : String(localized: "Choose the band this key is for.")
         }
-        guard let hex, let suffix else {
+        guard !entered.isEmpty, let suffix else {
             let problems = [keyProblem, bandProblem].compactMap { $0 }.joined(separator: " ")
             AccessibilityNotification.Announcement(problems).post()
             return
         }
         // With only the ending, the first connection settles the name (AppModel.identified).
-        done(model.add(keys: [BandKey(name: KeyEntry.name(from: name), mac: suffix, hex: hex)]))
+        done(model.add(keys: entered.map { BandKey(name: KeyEntry.name(from: name), mac: suffix, hex: $0.hex) }))
     }
 
     private func problem(_ text: String) -> some View {
