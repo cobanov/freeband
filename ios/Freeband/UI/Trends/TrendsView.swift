@@ -18,7 +18,7 @@ struct TrendsView: View {
             ScrollViewReader { proxy in
             ScrollView {
                 VStack(alignment: .leading, spacing: FBSpace.m) {
-                    SegmentedPicker(String(localized: "Range"), selection: range, options: TrendRange.allCases) { $0.title }
+                    SegmentedPicker(String(localized: "Range"), selection: range, options: TrendRange.allCases) { $0.shortTitle }
                     SelectedBand { band in
                         if let band {
                             BandHealthReader(band: band) { history in
@@ -76,10 +76,15 @@ private struct AnalysisSection: View {
         let need = Double(Profile.load().sleepNeed)
         // Twice the range: the review compares it with the period before.
         let all = history.analysisRows(ending: today, count: 2 * length)
-        let rows = Array(all.suffix(length))
+        let rows = AnalysisRow.averaged(Array(all.suffix(length)), by: range.barStep)
         let review = Analysis.review(all.map(\.day), ending: today, length: length, sleepNeedMinutes: need, endingIsUnfinished: true)
 
         ReviewCard(review: review, today: today)
+        switch range.barStep {
+        case .day: EmptyView()
+        case .week: Footnote(String(localized: "In the charts below, each bar is the average day of a week."))
+        case .month: Footnote(String(localized: "In the charts below, each bar is the average day of a month."))
+        }
         chart(String(localized: "Strain and recovery")) { StrainRecoveryChart(rows: rows, range: range) }
         chart(String(localized: "Sleep against need"), trailing: String(localized: "Need \(FBFormat.duration(minutes: need))")) {
             SleepNeedChart(rows: rows, range: range, needMinutes: need)
@@ -165,7 +170,9 @@ struct TrendDetailView: View {
 
     private func periodHeader(end: DayKey, count: Int) -> some View {
         let start = end.adding(days: 1 - count)
-        let dates = start.noon.formatted(.dateTime.day().month(.abbreviated)) + " – " +
+        let sameYear = Calendar.current.isDate(start.noon, equalTo: end.noon, toGranularity: .year)
+        let from = Date.FormatStyle.dateTime.day().month(.abbreviated)
+        let dates = start.noon.formatted(sameYear ? from : from.year()) + " – " +
                     end.noon.formatted(.dateTime.day().month(.abbreviated).year())
         return HStack(spacing: 0) {
             Button { lastVisible = end.adding(days: -count) } label: {
@@ -185,11 +192,32 @@ struct TrendDetailView: View {
         }.buttonStyle(.plain)
     }
 
+    private var listTitle: String {
+        guard range.wrappedValue.spansYears else { return String(localized: "Days") }
+        return range.wrappedValue.step == .month ? String(localized: "Average day of each month") : String(localized: "Average day of each week")
+    }
+
+    /// Every day with a value, newest first; for the long ranges, the averages the chart shows.
+    private func listed(_ points: [TrendPoint]) -> [(date: Date, title: String, value: Double)] {
+        let range = range.wrappedValue
+        guard range.spansYears else {
+            return points.suffix(range.rawValue).reversed().compactMap { point in
+                point.value.map { (point.date, FBFormat.shortDay(point.date.addingTimeInterval(12 * 3600)), $0) }
+            }
+        }
+        return PlotPeriod(points: points, days: range.rawValue, step: range.step, hrv: false).buckets.reversed().compactMap { bucket in
+            guard let value = bucket.value else { return nil }
+            if range.step == .month { return (bucket.date, bucket.start.formatted(.dateTime.month(.wide).year()), value) }
+            let day = Date.FormatStyle.dateTime.day().month(.abbreviated)
+            return (bucket.date, bucket.start.formatted(day) + " – " + bucket.end.formatted(day.year()), value)
+        }
+    }
+
     var body: some View {
         let end = lastVisible ?? day
         let count = range.wrappedValue.rawValue
         let points = history.points(metric, ending: end, days: max(count * 2, count + (metric == .hrv ? Baseline.lookbackDays : 0)), override: overrides)
-        let days = points.suffix(range.wrappedValue.rawValue).reversed().filter { $0.value != nil }
+        let rows = listed(points)
         ScrollView {
             VStack(alignment: .leading, spacing: FBSpace.l) {
                 Card {
@@ -203,15 +231,14 @@ struct TrendDetailView: View {
                     Footnote(String(localized: "The shaded band uses up to 14 recorded nights in the preceding 60 days."))
                 }
                 VStack(alignment: .leading, spacing: FBSpace.xs) {
-                    SectionHeader(title: String(localized: "Days"))
-                    if days.isEmpty {
+                    SectionHeader(title: listTitle)
+                    if rows.isEmpty {
                         Footnote(String(localized: "No data for these days."))
                     } else {
                         ListCard {
-                            ForEach(Array(days.enumerated()), id: \.element.id) { i, point in
-                                ListRow(title: FBFormat.shortDay(point.date.addingTimeInterval(12 * 3600)),
-                                        value: point.value.map { metric.display($0) }, accessory: .none,
-                                        showsDivider: i < days.count - 1)
+                            ForEach(Array(rows.enumerated()), id: \.element.date) { i, row in
+                                ListRow(title: row.title, value: metric.display(row.value), accessory: .none,
+                                        showsDivider: i < rows.count - 1)
                             }
                         }
                     }

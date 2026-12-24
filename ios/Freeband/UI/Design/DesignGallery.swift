@@ -188,7 +188,7 @@ private struct GalleryContent: View {
             FBDestructiveButton(title: "Delete alarm", message: "The band stops ringing at 06:45.") {}
             VStack(alignment: .leading, spacing: FBSpace.xs) {
                 label("Segmented picker")
-                SegmentedPicker("Range", selection: $range, options: TrendRange.allCases) { $0.title }
+                SegmentedPicker("Range", selection: $range, options: TrendRange.allCases) { $0.shortTitle }
                 SegmentedPicker("Measure every", selection: $measure,
                                 options: ["Off", "Smart", "1 min", "10 min", "30 min"]) { $0 }
             }

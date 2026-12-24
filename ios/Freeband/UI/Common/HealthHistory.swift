@@ -21,6 +21,9 @@ final class HealthHistory {
     private let summaries: [Int: DaySummary]
     private let sleeps: [Int: [SleepRecord]]
     private var results: [Int: DayScoreResult?] = [:]
+    /// The first and the latest day with any data. Kept: every day of a chart asks.
+    let firstDay: DayKey?
+    let lastDay: DayKey?
 
     init(bandID: UUID, scores: [DailyScore], summaries: [DaySummary], sleeps: [SleepRecord]) {
         self.bandID = bandID
@@ -31,26 +34,32 @@ final class HealthHistory {
         for s in summaries where (s.steps ?? -1) >= (sums[s.dayIndex]?.steps ?? -1) { sums[s.dayIndex] = s }
         self.summaries = sums
         self.sleeps = Dictionary(grouping: sleeps, by: \.dayIndex)
+        let days = [Array(byDay.keys), Array(sums.keys), Array(self.sleeps.keys)].joined()
+        firstDay = days.min().map(DayKey.init(index:))
+        lastDay = days.max().map(DayKey.init(index:))
     }
 
     var isEmpty: Bool { scores.isEmpty && summaries.isEmpty && sleeps.isEmpty }
-
-    /// The latest day with any data.
-    var lastDay: DayKey? {
-        [scores.keys.max(), summaries.keys.max(), sleeps.keys.max()].compactMap { $0 }.max().map(DayKey.init(index:))
-    }
-
-    var firstDay: DayKey? {
-        [scores.keys.min(), summaries.keys.min(), sleeps.keys.min()].compactMap { $0 }.min().map(DayKey.init(index:))
-    }
 
     func score(_ day: DayKey) -> DailyScore? { scores[day.index] }
 
     func result(_ day: DayKey) -> DayScoreResult? {
         if let cached = results[day.index] { return cached }
-        let decoded = scores[day.index]?.result
+        let decoded = scores[day.index].flatMap(Self.decoded)
         results[day.index] = decoded
         return decoded
+    }
+
+    /// Decoded results outlive a render: two years of them take a noticeable moment to decode.
+    private static var kept: [PersistentIdentifier: (computedAt: Date, result: DayScoreResult?)] = [:]
+
+    private static func decoded(_ row: DailyScore) -> DayScoreResult? {
+        if let hit = kept[row.persistentModelID], hit.computedAt == row.computedAt { return hit.result }
+        // Rows replaced by others leave theirs behind.
+        if kept.count > 3000 { kept.removeAll() }
+        let result = row.result
+        kept[row.persistentModelID] = (row.computedAt, result)
+        return result
     }
 
     func summary(_ day: DayKey) -> DaySummary? { summaries[day.index] }
@@ -172,21 +181,6 @@ struct BandHealthReader<Content: View>: View {
     var body: some View {
         content(HealthHistory(bandID: band.id, scores: scores, summaries: summaries, sleeps: sleeps))
     }
-}
-
-/// One calendar day as the analysis charts draw it.
-struct AnalysisRow: Identifiable {
-    var day: AnalysisDay
-    /// Local midnight.
-    var date: Date
-    /// The night's stages, minutes; nil when the band sent none.
-    var deep: Double?
-    var rem: Double?
-    var light: Double?
-    /// Minutes in heart-rate zones 1...5.
-    var zones: [Int]?
-
-    var id: Int { day.day.index }
 }
 
 extension HealthHistory {

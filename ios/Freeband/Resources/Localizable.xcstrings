@@ -7709,6 +7709,126 @@
         }
       }
     },
+    "Monthly points": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aylık noktalar"
+          }
+        }
+      }
+    },
+    "Month": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ay"
+          }
+        }
+      }
+    },
+    "6 months": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "6 ay"
+          }
+        }
+      }
+    },
+    "1 year": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 yıl"
+          }
+        }
+      }
+    },
+    "2 years": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "2 yıl"
+          }
+        }
+      }
+    },
+    "6m": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "6a"
+          }
+        }
+      }
+    },
+    "1y": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1y"
+          }
+        }
+      }
+    },
+    "2y": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "2y"
+          }
+        }
+      }
+    },
+    "Average day of each week": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Her haftanın ortalama günü"
+          }
+        }
+      }
+    },
+    "Average day of each month": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Her ayın ortalama günü"
+          }
+        }
+      }
+    },
+    "In the charts below, each bar is the average day of a week.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aşağıdaki grafiklerde her çubuk bir haftanın ortalama günüdür."
+          }
+        }
+      }
+    },
+    "In the charts below, each bar is the average day of a month.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aşağıdaki grafiklerde her çubuk bir ayın ortalama günüdür."
+          }
+        }
+      }
+    },
     "Request sharing": {
       "localizations": {
         "tr": {

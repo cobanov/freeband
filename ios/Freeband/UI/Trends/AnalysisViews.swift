@@ -127,7 +127,7 @@ private struct ReviewCell: View {
                     .minimumScaleFactor(0.6)
             }
             if change.days > 0 {
-                Sparkline(values: change.daily, color: change.metric.trendColor, expands: true)
+                Sparkline(values: PlotPeriod.thinned(change.daily, to: 90), color: change.metric.trendColor, expands: true)
                     .padding(.vertical, FBSpace.xxs)
             }
             if let delta = change.delta, change.metric.isVisible(delta) {
@@ -281,10 +281,18 @@ private struct LegendItem: View {
     }
 }
 
+extension TrendRange {
+    /// What one bar of the analysis charts stands for. A quarter still fits as days here.
+    var barStep: PlotStep { self == .quarter ? .day : step }
+
+    /// Many thin bars: small dots and corners.
+    fileprivate var isDense: Bool { self == .quarter || self == .year }
+}
+
 private extension View {
     /// Day labels under a chart, thinned to the range as in TrendChart.
     func dayAxis(_ range: TrendRange, from: Date, to: Date) -> some View {
-        chartXScale(domain: from ... to.addingTimeInterval(86_400))
+        chartXScale(domain: from ... range.barStep.interval(of: to).end)
             .chartXAxis {
                 switch range {
                 case .week:
@@ -297,9 +305,9 @@ private extension View {
                         AxisValueLabel(format: .dateTime.day().month(.abbreviated), collisionResolution: .greedy)
                             .font(.fb(.caption)).foregroundStyle(.textSecondary)
                     }
-                case .quarter:
-                    AxisMarks(values: .stride(by: .month)) { _ in
-                        AxisValueLabel(format: .dateTime.month(.abbreviated), collisionResolution: .greedy)
+                case .quarter, .half, .year, .twoYears:
+                    AxisMarks(values: .stride(by: .month, count: range.monthsPerLabel)) { _ in
+                        AxisValueLabel(format: range.monthFormat, collisionResolution: .greedy)
                             .font(.fb(.caption)).foregroundStyle(.textSecondary)
                     }
                 }
@@ -341,7 +349,9 @@ struct StrainRecoveryChart: View {
         var run = 0
         for row in rows {
             if let recovery = row.day.recovery {
-                out.append(Dot(date: row.date.addingTimeInterval(43_200), recovery: recovery, run: run))
+                // In the middle of its bar.
+                let bar = range.barStep.interval(of: row.date)
+                out.append(Dot(date: bar.start.addingTimeInterval(bar.duration / 2), recovery: recovery, run: run))
             } else {
                 run += 1
             }
@@ -356,7 +366,7 @@ struct StrainRecoveryChart: View {
                 Chart {
                     ForEach(rows) { row in
                         if let strain = row.day.strain {
-                            BarMark(x: .value("Day", row.date, unit: .day), y: .value("Strain", strain))
+                            BarMark(x: .value("Day", row.date, unit: range.barStep.component), y: .value("Strain", strain))
                                 .foregroundStyle(Color.activity.opacity(0.55))
                                 .cornerRadius(2)
                         }
@@ -369,7 +379,7 @@ struct StrainRecoveryChart: View {
                     ForEach(dots) { dot in
                         PointMark(x: .value("Day", dot.date), y: .value("Recovery", dot.recovery * 0.21))
                             .foregroundStyle(ScoreBand.recovery(dot.recovery).color)
-                            .symbolSize(range == .quarter ? 18 : 46)
+                            .symbolSize(range.isDense ? 18 : 46)
                     }
                 }
                 .chartYScale(domain: 0 ... 21)
@@ -440,7 +450,7 @@ struct SleepNeedChart: View {
             VStack(alignment: .leading, spacing: FBSpace.s) {
                 Chart {
                     ForEach(parts) { part in
-                        BarMark(x: .value("Day", part.date, unit: .day), y: .value("Hours", part.hours))
+                        BarMark(x: .value("Day", part.date, unit: range.barStep.component), y: .value("Hours", part.hours))
                             .foregroundStyle(part.color)
                     }
                     RuleMark(y: .value("Need", needMinutes / 60))
@@ -508,11 +518,11 @@ struct SleepTimingChart: View {
                 // The clock is drawn negated so that earlier is higher.
                 Chart {
                     ForEach(nights) { night in
-                        BarMark(x: .value("Day", night.date, unit: .day),
+                        BarMark(x: .value("Day", night.date, unit: range.barStep.component),
                                 yStart: .value("Bed", -night.bed), yEnd: .value("Wake", -night.wake),
                                 width: range == .week ? .fixed(14) : .automatic)
                             .foregroundStyle(Color.sleep)
-                            .cornerRadius(range == .quarter ? 1 : 4)
+                            .cornerRadius(range.isDense ? 1 : 4)
                     }
                     if let timing {
                         RuleMark(y: .value("Mean bed", -timing.meanBed))
@@ -669,7 +679,7 @@ struct ZoneDaysChart: View {
         if let first = rows.first, let last = rows.last, !parts.isEmpty {
             VStack(alignment: .leading, spacing: FBSpace.s) {
                 Chart(parts) { part in
-                    BarMark(x: .value("Day", part.date, unit: .day), y: .value("Minutes", part.minutes))
+                    BarMark(x: .value("Day", part.date, unit: range.barStep.component), y: .value("Minutes", part.minutes))
                         .foregroundStyle(Color.zone(part.zone))
                 }
                 .chartYAxis {

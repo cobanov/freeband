@@ -23,6 +23,8 @@
 
 [CODE] PlotPeriod groups equal local calendar dates for both periods. The 90-day view compares each partial week with the same offset days in the prior window. Headline values weight individual days equally. Missing samples stay empty on selection. HRV uses Analysis.range and Baseline.Floor.hrv on up to 14 valid nights from the prior 60 calendar days. No shading below three earlier values. Each weekly point uses its own week start as the cutoff. The range describes personal history without medical interpretation. HRV insights now open the HRV detail.
 
+[CODE] Trends goes back 6 months, 1 year and 2 years as well (`TrendRange`, `PlotPeriod.spans`). A point is a calendar week's mean up to 1 year and a calendar month's for 2 years; the average line still weights days equally. The review's charts draw the average day of each week or month from 6 months on (`AnalysisRow.averaged`): a value's mean is over the days that have it, a night's stages are shares of the mean sleep, and naps are averaged over the same days as the nights. The list under a metric shows those averages instead of up to 730 days.
+
 Use iOS Simulator only for the interaction test. Generate the test scheme with `xcodegen generate --spec experience.yml` inside ios, then run the Experience scheme on a disposable simulator. Its synthetic demo replaces simulator data. Normal project generation omits this scheme.
 
 ## Readability
