@@ -89,7 +89,13 @@ let names: [(String, String?)] = [
 for (name, expected) in names {
     precondition(KeyEntry.suffix(from: name) == expected, "suffix of \(name)")
 }
-print("OK band name endings")
+for name in ["Xiaomi Smart Band 10 5E6F", "XiaomiWatchS1Active 5E6F", "Redmi Watch 5 Active 5E6F"] {
+    precondition(KeyEntry.name(from: " \(name)\n") == name, "name of \(name)")
+}
+for text in ["5E6F", "", hex, "0011 2233 4455 6677 8899 aabb ccdd eeff"] {
+    precondition(KeyEntry.name(from: text).isEmpty, "a key or an ending became a band's name")
+}
+print("OK band names and their endings")
 
 // 9. a key printed or dumped by mistake stays masked
 let secret = BandKey(name: "Xiaomi Smart Band 10 5E6F", mac: "5E6F", hex: hex)
@@ -100,3 +106,28 @@ for text in ["\(secret)", "\([secret])", String(reflecting: secret), dumped] {
 }
 precondition(secret.macSuffix == "5E6F")
 print("OK printed keys are masked")
+
+// 10. a key the band refused gives way to the next one added; a stored or working key never does
+let (typo, good, old) = (String(repeating: "a", count: 32), String(repeating: "b", count: 32), String(repeating: "d", count: 32))
+let (bandA, bandB) = (UUID(), UUID())
+var unproven = UnprovenKeys()
+precondition(unproven.adding([typo], to: [], for: bandA) == [typo])
+precondition(unproven.adding([good], to: [typo], for: bandA) == [typo, good], "dropped a key the band hadn't refused")
+unproven = UnprovenKeys()
+_ = unproven.adding([typo], to: [], for: bandA)
+unproven.refuse([typo], for: bandA)
+precondition(unproven.adding([good], to: [typo], for: bandB) == [typo, good], "a refusal by one band changed another")
+precondition(unproven.adding([good.uppercased()], to: [typo], for: bandA) == [good], "kept a refused key")
+unproven.accept(good, for: bandA)
+unproven.refuse([good], for: bandA)
+precondition(unproven.adding([typo], to: [good], for: bandA) == [good, typo], "dropped a key that had worked")
+unproven = UnprovenKeys()
+_ = unproven.adding([typo], to: [old], for: bandA)
+unproven.refuse([old, typo], for: bandA)
+precondition(unproven.adding([good], to: [old, typo], for: bandA) == [old, good], "dropped a key from before, or kept the refused one")
+_ = unproven.adding([typo], to: [], for: bandB)
+unproven.refuse([typo], for: bandB)
+precondition(unproven.adding([typo], to: [typo], for: bandB) == [typo], "lost a key entered twice")
+unproven.refuse([typo], for: bandB)
+precondition(unproven.adding([good], to: [typo], for: bandB) == [good], "kept a key refused twice")
+print("OK refused keys give way")

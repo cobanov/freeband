@@ -62,12 +62,12 @@ enum BandPresentation {
 
     /// The one action that fixes a failed session.
     enum Fix {
-        case retry, readKey, openSettings
+        case retry, changeKey, openSettings
 
         var title: String {
             switch self {
             case .retry: String(localized: "Try again")
-            case .readKey: String(localized: "Read key")
+            case .changeKey: String(localized: "Change the key")
             case .openSettings: String(localized: "Settings")
             }
         }
@@ -75,7 +75,7 @@ enum BandPresentation {
 
     static func fix(for error: BandLink.LinkError) -> Fix {
         switch error {
-        case .wrongKey: .readKey
+        case .wrongKey: .changeKey
         case .bluetoothOff, .unauthorized: .openSettings
         default: .retry
         }
@@ -116,7 +116,7 @@ struct BandContextCard: View {
                 ContextCard.alert(error.message, actionTitle: fix.title) {
                     switch fix {
                     case .retry: model.start(band, .sync)
-                    case .readKey: router.addingBand = true
+                    case .changeKey: router.addingBand = true
                     case .openSettings: BandPresentation.openSystemSettings()
                     }
                 }

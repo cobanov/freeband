@@ -248,6 +248,14 @@ enum KeyEntry {
         return last.uppercased()
     }
 
+    /// The band's name, when what was entered reads like one, else empty. Names are shown and
+    /// logged, so a key put in the name field by mistake must not become one.
+    static func name(from text: String) -> String {
+        let name = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        let compact = name.lowercased()
+        return compact.contains("band") || compact.contains("watch") ? name : ""
+    }
+
     /// isHexDigit alone also accepts full-width digits, which don't convert to bytes.
     private static func isHex(_ character: Character) -> Bool { character.isASCII && character.isHexDigit }
 }
@@ -301,6 +309,34 @@ enum Vault {
     static func bandKey(_ bandID: UUID) -> String? { bandKeys(bandID).first }
     static func removeBandKey(_ bandID: UUID) { remove("band-key-\(bandID.uuidString)") }
 
+}
+
+/// Which stored keys were added since the app started and haven't opened their band yet. One the band
+/// refused gives way to the next key added for it, so a mistyped key doesn't stay behind. A key that
+/// was stored before, or that has worked, is never dropped.
+struct UnprovenKeys {
+    private var added: [UUID: Set<String>] = [:]
+    private var refused: [UUID: Set<String>] = [:]
+
+    /// The keys to store for a band: those it has, without the refused ones, then the new ones.
+    mutating func adding(_ keys: [String], to stored: [String], for bandID: UUID) -> [String] {
+        let new = keys.map { $0.lowercased() }
+        let out = refused.removeValue(forKey: bandID) ?? []
+        added[bandID, default: []].subtract(out)
+        added[bandID, default: []].formUnion(new.filter { out.contains($0) || !stored.contains($0) })
+        return (stored.filter { !out.contains($0) } + new).reduce(into: []) { if !$0.contains($1) { $0.append($1) } }
+    }
+
+    /// The band refused every one of these keys.
+    mutating func refuse(_ keys: [String], for bandID: UUID) {
+        refused[bandID, default: []].formUnion(added[bandID, default: []].intersection(keys))
+    }
+
+    /// This key opened the band.
+    mutating func accept(_ key: String, for bandID: UUID) {
+        added[bandID]?.remove(key)
+        refused[bandID]?.remove(key)
+    }
 }
 
 /// Printing or logging a key by mistake shows only the masked form.

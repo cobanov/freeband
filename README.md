@@ -51,7 +51,7 @@ Read your Xiaomi Smart Band 10 / 10 Pro, Redmi Watch 5 Active or Xiaomi Watch S1
 ## How it works
 
 1. iOS keeps the band connected, so the app picks it up again without pairing: service `FE95` with characteristics `005E` (notify) and `005F` (write). Older bands such as the Watch S1 Active offer the BLE V1 channel instead (`0051`, `0052`, `0053`), which has its own framing and encrypts each message with AES-CCM ([`docs/BLE-V1.md`](docs/BLE-V1.md)) in place of step 4; the key, the handshake and the activity files are the same.
-2. The 16-byte auth key is created by Xiaomi's server when the band is first paired in Mi Fitness. On iPhone it sits in the Mi Fitness folder in the Files app. Freeband asks you to pick that folder, reads the key on the phone and keeps it in the Keychain.
+2. The 16-byte auth key is created by Xiaomi's server when the band is first paired in Mi Fitness. On iPhone it sits in the Mi Fitness folder in the Files app. Freeband asks you to pick that folder, reads the key on the phone and keeps it in the Keychain. A key you already have can be pasted instead.
 3. Handshake:
    - The phone and band swap nonces.
    - HKDF-SHA256 (`"miwear-auth"`) turns the key and nonces into session keys.
@@ -118,7 +118,7 @@ Freeband isn't on the App Store yet, so for now you build it from source. You ne
    - Trust your developer certificate under Settings → General → VPN & Device Management.
 
    With SideStore or AltStore on the iPhone, you can skip steps 4 and 5: `sh tools/build-ipa.sh` (from `ios/`) writes an unsigned `build/Freeband.ipa`, which they sign with your Apple ID when you install it. AirDropped to the iPhone, the file lands in Files › Downloads.
-6. **Read the key.** In Freeband, tap Get started, then Choose folder, then go to Browse → On My iPhone → Mi Fitness → Open.
+6. **Read the key.** In Freeband, tap Get started, then Choose folder, then go to Browse → On My iPhone → Mi Fitness → Open. If you already have the 32-character key from another tool, tap I already have the key and paste it instead.
 7. **Connect.** Close Mi Fitness from the app switcher, keep the band close and tap Connect.
 8. **Keep Mi Fitness out of the way.** Turn off its Background App Refresh or offload it (see below).
 
