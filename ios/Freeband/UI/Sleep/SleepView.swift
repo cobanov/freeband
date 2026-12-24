@@ -68,6 +68,11 @@ struct SleepNightScreen: View {
         if nights.indices.contains(j) { selected = nights[j] }
     }
 
+    /// The night that ends on `target`, or the nearest one (the earlier of two as near).
+    private func jump(to target: DayKey) {
+        selected = nights.min { (abs($0.index - target.index), $0.index) < (abs($1.index - target.index), $1.index) }
+    }
+
     @ViewBuilder private func content(day: DayKey, night: SleepRecord) -> some View {
         let result = history.result(day)
         let metrics = result?.sleep.metrics
@@ -79,6 +84,9 @@ struct SleepNightScreen: View {
                     .textStyle(.subhead)
                     .foregroundStyle(.textSecondary)
                     .frame(maxWidth: .infinity, alignment: .leading)
+                if let first = nights.first, let last = nights.last, first < last {
+                    DayJumpButton(day: day, range: first ... last) { jump(to: $0) }
+                }
                 pager("chevron.left", String(localized: "Previous night"), enabled: index > 0) { step(-1) }
                 pager("chevron.right", String(localized: "Next night"), enabled: index < nights.count - 1) { step(1) }
             }

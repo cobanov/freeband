@@ -258,6 +258,9 @@ private struct TodayContent: View {
                     .foregroundStyle(.textSecondary)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
+            if let first = history.firstDay, first < today {
+                DayJumpButton(day: day, range: first ... today) { dayOffset = $0.index - today.index }
+            }
             pagerButton("chevron.left", label: String(localized: "Previous day"),
                         enabled: history.firstDay.map { day > $0 } ?? false) { dayOffset -= 1 }
             pagerButton("chevron.right", label: String(localized: "Next day"), enabled: dayOffset < 0) { dayOffset += 1 }
