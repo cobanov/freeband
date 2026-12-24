@@ -35,8 +35,6 @@ struct SettingsView: View {
     @Query(sort: \Band.addedAt) private var bands: [Band]
     @Query private var hooks: [Webhook]
     @AppStorage(AppearanceSetting.storageKey) private var appearance = AppearanceSetting.system.rawValue
-    @State private var share: ShareItem?
-    @State private var exportError: String?
 
     private var sampleCount: Int { (try? context.fetchCount(FetchDescriptor<Sample>())) ?? 0 }
 
@@ -57,15 +55,7 @@ struct SettingsView: View {
 
                 section(String(localized: "Data")) {
                     ListCard {
-                        Button { export { try Exporter.write(csv: allSamples(), bands: bands) } } label: {
-                            ListRow(title: String(localized: "Export CSV"), systemImage: "tablecells", accessory: .none)
-                        }
-                        .buttonStyle(.fbRow)
-                        Button { export { try Exporter.write(json: allSamples(), bands: bands) } } label: {
-                            ListRow(title: String(localized: "Export JSON"), systemImage: "curlybraces", accessory: .none)
-                        }
-                        .buttonStyle(.fbRow)
-                        link(.importHistory, String(localized: "Import Mi Fitness history"), icon: "square.and.arrow.down")
+                        link(.data, String(localized: "Import and backup"), icon: "arrow.up.arrow.down")
                         Button { Task { await model.reparseAll() } } label: {
                             ListRow(title: String(localized: "Parse all files again"),
                                     value: model.ingestBusy ? String(localized: "Working…") : nil,
@@ -79,7 +69,7 @@ struct SettingsView: View {
                                 accessory: .toggle(Binding(get: { session.isDemo }, set: { session.setDemo($0) })),
                                 showsDivider: false)
                     }
-                    Footnote(exportError ?? String(localized: "\(FBFormat.number(sampleCount)) readings on this phone. Parsing again rebuilds sleep, minutes and scores from the stored raw files."))
+                    Footnote(String(localized: "\(FBFormat.number(sampleCount)) readings on this phone. Parsing again rebuilds sleep, minutes and scores from the stored raw files."))
                     FBDestructiveButton(title: String(localized: "Delete data on this phone"),
                                         confirmTitle: String(localized: "Delete data"),
                                         message: String(localized: "Readings, the band's raw files, sleep, scores and imported history are deleted. Bands and their keys stay. Data on the server isn't affected.")) {
@@ -112,7 +102,6 @@ struct SettingsView: View {
         .fbScreen()
         .navigationTitle(String(localized: "Freeband settings"))
         .navigationBarTitleDisplayMode(.inline)
-        .sheet(item: $share) { ActivitySheet(items: $0.urls) }
     }
 
     private func link(_ route: Route, _ title: String, value: String? = nil, icon: String, last: Bool = false) -> some View {
@@ -142,19 +131,6 @@ struct SettingsView: View {
     private var languageName: String {
         let code = Bundle.main.preferredLocalizations.first ?? "en"
         return Locale.current.localizedString(forLanguageCode: code)?.capitalized(with: Locale.current) ?? code
-    }
-
-    private func allSamples() -> [Sample] {
-        (try? context.fetch(FetchDescriptor<Sample>(sortBy: [SortDescriptor(\.ts)]))) ?? []
-    }
-
-    private func export(_ make: () throws -> URL) {
-        do {
-            share = ShareItem(urls: [try make()])
-            exportError = nil
-        } catch {
-            exportError = String(localized: "Couldn't export: \(error.localizedDescription)")
-        }
     }
 }
 

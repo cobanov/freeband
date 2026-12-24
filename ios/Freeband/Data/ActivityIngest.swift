@@ -93,6 +93,24 @@ final class ActivityIngest {
         return total
     }
 
+    /// The same for a great many files at once (a restored backup), with a pause between batches so
+    /// the screen keeps up. Returns the earliest touched day per band.
+    func ingestPendingInBatches(of size: Int = 40, progress: (Double) -> Void = { _ in }) async -> [UUID: DayKey] {
+        var earliest: [UUID: DayKey] = [:]
+        var total = 0
+        while true {
+            let waiting = pendingBlobs()
+            total = max(total, waiting.count)
+            guard !waiting.isEmpty else { return earliest }
+            let summary = await ingest(Array(waiting.prefix(size)))
+            for (band, day) in summary.earliestTouched { earliest[band] = min(earliest[band] ?? day, day) }
+            // Nothing read and nothing changed under it: going on would never end.
+            guard !summary.isEmpty || summary.stale else { return earliest }
+            progress(1 - Double(max(waiting.count - size, 0)) / Double(total))
+            await Task.yield()
+        }
+    }
+
     /// Moves each stored file that carries another id to that id (`refilePlan`), or drops it when
     /// that id holds its own bytes. Whatever sat under the old id is no longer stored, so the next
     /// sync fetches it if the band still has it. A moved file keeps its fetch time, and
@@ -264,8 +282,11 @@ final class ActivityIngest {
 
     /// Stores the days of a Mi Fitness copy for a band. Days already stored are added to, and one
     /// that brings nothing new is left alone. Returns how many days are new or changed;
-    /// `applyImports` then puts them on the screens.
-    func store(imported days: [ImportedDayDraft], bandID: UUID, progress: (Double) -> Void = { _ in }) async -> Int {
+    /// `applyImports` then puts them on the screens. Where both have a minute the copy's is taken,
+    /// or with `keepingStored` (a Freeband backup, which may be older) the one already here. Totals
+    /// and nights go by ImportedDayDraft.merged: the fuller of the two.
+    func store(imported days: [ImportedDayDraft], bandID: UUID, keepingStored: Bool = false,
+               progress: (Double) -> Void = { _ in }) async -> Int {
         var changed = 0
         let sorted = days.sorted { $0.day < $1.day }
         for start in stride(from: 0, to: sorted.count, by: Self.importBatch) {
@@ -280,7 +301,7 @@ final class ActivityIngest {
                     continue
                 }
                 let before = row.draft
-                let merged = before.merged(with: draft)
+                let merged = keepingStored ? draft.merged(with: before) : before.merged(with: draft)
                 if merged != before {
                     row.update(from: merged)
                     changed += 1

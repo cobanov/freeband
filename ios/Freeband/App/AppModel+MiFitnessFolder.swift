@@ -29,22 +29,22 @@ extension AppModel {
 
     /// Imports everything in a folder the user just chose, and keeps the way to it.
     func startFolderImport(_ folder: URL, for bandID: UUID) {
-        historyImport.run(explain: Self.folderProblem) { [weak self] progress in
+        dataImport.run(explain: Self.folderProblem) { [weak self] progress in
             guard let self else { throw CancellationError() }
-            return try await self.importFolder(folder, for: bandID, progress: progress)
+            return .miFitness(try await self.importFolder(folder, for: bandID, progress: progress))
         }
     }
 
     /// The same with the folder chosen earlier.
     func startFolderUpdate() {
-        historyImport.run(explain: Self.folderProblem) { [weak self] progress in
+        dataImport.run(explain: Self.folderProblem) { [weak self] progress in
             guard let self else { throw CancellationError() }
             guard let chosen = self.miFitnessFolder else { throw MiFitnessFolder.Failure.lost }
             guard let folder = Self.opened(chosen) else {
                 self.miFitnessFolder?.isLost = true
                 throw MiFitnessFolder.Failure.lost
             }
-            return try await self.importFolder(folder, for: chosen.bandID, progress: progress)
+            return .miFitness(try await self.importFolder(folder, for: chosen.bandID, progress: progress))
         }
     }
 

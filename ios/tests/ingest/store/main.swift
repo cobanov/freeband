@@ -8,7 +8,7 @@ import SwiftData
 //   cd ios/tests/ingest/store
 //   F=../../../Freeband
 //   swiftc -D DEBUG stub.swift $F/Band/ActivityFiles.swift $F/Analytics/*.swift $F/Data/*.swift \
-//          $F/App/DemoData.swift imports.swift main.swift -o /tmp/ingest_store_tests
+//          $F/App/DemoData.swift imports.swift backup.swift main.swift -o /tmp/ingest_store_tests
 //   /tmp/ingest_store_tests [FIXTURE_DIR]
 
 var passed = 0
@@ -269,6 +269,7 @@ func run() async {
     equal("raw files kept", count(ActivityBlob.self, ctx), names.count + 1)
 
     await runImports(files: names.compactMap(fixture) + [workout])
+    await runBackups(files: names.compactMap(fixture) + [workout])
 
     // MARK: demo data through the real pipeline
 

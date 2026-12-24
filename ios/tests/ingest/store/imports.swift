@@ -7,7 +7,7 @@ import SwiftData
 
 private let tz = 180
 
-private func importedDay(_ day: String, minutes: [Int: (steps: Int, hr: Int)] = [:], steps: Int? = nil,
+func importedDay(_ day: String, minutes: [Int: (steps: Int, hr: Int)] = [:], steps: Int? = nil,
                          sleep: (from: Date, to: Date)? = nil, workouts: [(Date, Date)] = [],
                          readings: [(ts: Date, kind: String, value: Int)] = [], moving: [Int] = []) -> ImportedDayDraft {
     let key = DayKey(string: day)!
@@ -48,7 +48,7 @@ private func importedDay(_ day: String, minutes: [Int: (steps: Int, hr: Int)] = 
 
 /// Every row the screens read, as text, without the time it was written.
 @MainActor
-private func snapshot(_ context: ModelContext, _ band: UUID) -> [String] {
+func snapshot(_ context: ModelContext, _ band: UUID) -> [String] {
     var out: [String] = []
     for r in (try? context.fetch(FetchDescriptor<MinuteDay>())) ?? [] where r.bandID == band {
         out.append("minutes \(r.day) \(r.recordCount) \(r.sourceFileIDs) \(r.series.steps.compactMap { $0 }) \(r.series.heartRate.compactMap { $0 }) \(r.series.movingMinutes ?? -1)")
@@ -69,7 +69,7 @@ private func snapshot(_ context: ModelContext, _ band: UUID) -> [String] {
 }
 
 @MainActor
-private func same(_ name: String, _ got: [String], _ want: [String]) {
+func same(_ name: String, _ got: [String], _ want: [String]) {
     let extra = Set(got).subtracting(want), missing = Set(want).subtracting(got)
     check(name, got == want, "\(got.count) rows, want \(want.count); extra \(extra.map { $0.prefix(90) }.prefix(3)) missing \(missing.map { $0.prefix(90) }.prefix(3))")
 }

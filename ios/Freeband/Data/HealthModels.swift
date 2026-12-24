@@ -467,6 +467,13 @@ final class DailyScore {
         update(from: result)
     }
 
+    /// An empty row, for a backup to fill.
+    init(bandID: UUID, day: DayKey) {
+        self.bandID = bandID
+        self.day = day.string
+        dayIndex = day.index
+    }
+
     func update(from r: DayScoreResult) {
         day = r.day.string
         dayIndex = r.day.index

@@ -1517,26 +1517,6 @@
         }
       }
     },
-    "Export CSV": {
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "CSV olarak dışa aktar"
-          }
-        }
-      }
-    },
-    "Export JSON": {
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "JSON olarak dışa aktar"
-          }
-        }
-      }
-    },
     "Fair": {
       "comment": "Score band word",
       "localizations": {
@@ -2985,22 +2965,122 @@
         }
       }
     },
-    "Import Mi Fitness history": {
+    "Turn off demo data first.": {
       "localizations": {
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mi Fitness geçmişini içe aktar"
+            "value": "Önce demo verilerini kapat."
           }
         }
       }
     },
-    "Mi Fitness history": {
+    "New bands": {
       "localizations": {
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mi Fitness geçmişi"
+            "value": "Yeni bantlar"
+          }
+        }
+      }
+    },
+    "Files from the band": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Banttan gelen dosyalar"
+          }
+        }
+      }
+    },
+    "Imported days": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "İçe aktarılan günler"
+          }
+        }
+      }
+    },
+    "Readings": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ölçümler"
+          }
+        }
+      }
+    },
+    "Add the band's key": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bandın anahtarını ekle"
+          }
+        }
+      }
+    },
+    "To sync, Freeband still needs the band's key.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Senkron için Freeband'in yine de bandın anahtarına ihtiyacı var."
+          }
+        }
+      }
+    },
+    "Add the key later": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Anahtarı sonra ekle"
+          }
+        }
+      }
+    },
+    "This isn't a Freeband file. Choose the zip another Freeband made, called freeband-backup.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu bir Freeband dosyası değil. Başka bir Freeband'in oluşturduğu, adı freeband-backup ile başlayan zip'i seç."
+          }
+        }
+      }
+    },
+    "A newer Freeband made this file. Update Freeband on this iPhone first.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu dosyayı daha yeni bir Freeband oluşturmuş. Önce bu iPhone'daki Freeband'i güncelle."
+          }
+        }
+      }
+    },
+    "This file is damaged or not complete. Nothing was imported. Make it again and send it once more.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu dosya hasarlı ya da eksik. Hiçbir şey içe aktarılmadı. Dosyayı yeniden oluşturup bir kez daha gönder."
+          }
+        }
+      }
+    },
+    "That didn't work: %@": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Olmadı: %@"
           }
         }
       }
@@ -3035,52 +3115,12 @@
         }
       }
     },
-    "Choose the zip Xiaomi sent you when you asked for a copy of your Mi Fitness data. It is read on this iPhone and never uploaded.": {
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Mi Fitness verilerinin bir kopyasını istediğinde Xiaomi'nin gönderdiği zip dosyasını seç. Dosya bu iPhone'da okunur, hiçbir yere yüklenmez."
-          }
-        }
-      }
-    },
-    "Nothing the band recorded itself is replaced. You can take the imported days out again.": {
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Bandın kendi kaydettiği hiçbir şey değişmez. İçe aktarılan günleri sonra çıkarabilirsin."
-          }
-        }
-      }
-    },
-    "Turn off demo data to import.": {
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "İçe aktarmak için demo veriyi kapat."
-          }
-        }
-      }
-    },
     "%lld files": {
       "localizations": {
         "tr": {
           "stringUnit": {
             "state": "translated",
             "value": "%lld dosya"
-          }
-        }
-      }
-    },
-    "Change": {
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Değiştir"
           }
         }
       }
@@ -3125,32 +3165,12 @@
         }
       }
     },
-    "Import progress": {
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "İçe aktarma ilerlemesi"
-          }
-        }
-      }
-    },
     "Keep Freeband open until this is done.": {
       "localizations": {
         "tr": {
           "stringUnit": {
             "state": "translated",
             "value": "Bitene kadar Freeband'i açık tut."
-          }
-        }
-      }
-    },
-    "Nothing new in this copy": {
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Bu kopyada yeni bir şey yok"
           }
         }
       }
@@ -3165,72 +3185,12 @@
         }
       }
     },
-    "New or changed days": {
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Yeni veya değişen günler"
-          }
-        }
-      }
-    },
     "Sleeps": {
       "localizations": {
         "tr": {
           "stringUnit": {
             "state": "translated",
             "value": "Uykular"
-          }
-        }
-      }
-    },
-    "The minutes add up to Xiaomi's own daily steps on %lld of %lld days. Every day shows Xiaomi's total.": {
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Dakikaların toplamı, %2$lld günün %1$lld gününde Xiaomi'nin günlük adım sayısıyla aynı. Her gün Xiaomi'nin toplamını gösterir."
-          }
-        }
-      }
-    },
-    "Import another file": {
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Başka bir dosya içe aktar"
-          }
-        }
-      }
-    },
-    "In Freeband now": {
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Şu an Freeband'de"
-          }
-        }
-      }
-    },
-    "%lld imported days": {
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%lld içe aktarılan gün"
-          }
-        }
-      }
-    },
-    "Remove imported history": {
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "İçe aktarılan geçmişi kaldır"
           }
         }
       }
@@ -8469,16 +8429,6 @@
         }
       }
     },
-    "Copy from Xiaomi": {
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Xiaomi'den gelen kopya"
-          }
-        }
-      }
-    },
     "Mi Fitness on this iPhone": {
       "localizations": {
         "tr": {
@@ -8495,86 +8445,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Yeni günleri ara"
-          }
-        }
-      }
-    },
-    "Last read %@": {
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Son okuma: %@"
-          }
-        }
-      }
-    },
-    "Stop reading this folder": {
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Bu klasörü okumayı bırak"
-          }
-        }
-      }
-    },
-    "Choose the Mi Fitness folder": {
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Mi Fitness klasörünü seç"
-          }
-        }
-      }
-    },
-    "Freeband also looks for new days by itself when you open it. Stopping keeps the days it has.": {
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Freeband'i açtığında yeni günlere kendisi de bakar. Bırakırsan alınmış günler kalır."
-          }
-        }
-      }
-    },
-    "Go to Browse › On My iPhone › Mi Fitness and tap Open. The folder has what Mi Fitness keeps on this iPhone, often about a year. For older days, use the copy from Xiaomi. You can use both.": {
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Gözat › iPhone'umda › Mi Fitness yolunu izle ve Aç'a dokun. Klasörde Mi Fitness'ın bu iPhone'da tuttuğu günler var, çoğu zaman yaklaşık bir yıl. Daha eski günler için Xiaomi'den gelen kopyayı kullan. İkisini birden kullanabilirsin."
-          }
-        }
-      }
-    },
-    "Nothing new in Mi Fitness": {
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Mi Fitness'ta yeni bir şey yok"
-          }
-        }
-      }
-    },
-    "From now on Freeband looks for new days in Mi Fitness by itself when you open it.": {
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Bundan sonra Freeband'i her açtığında Mi Fitness'taki yeni günlere kendisi bakar."
-          }
-        }
-      }
-    },
-    "Back to the import": {
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "İçe aktarmaya dön"
           }
         }
       }
@@ -8629,72 +8499,722 @@
         }
       }
     },
-    "Choose DataBase.zip": {
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "DataBase.zip'i seç"
-          }
-        }
-      }
-    },
-    "Make it first: in the Files app, open On My iPhone › Mi Fitness, hold the DataBase folder and tap Compress. It has what Mi Fitness keeps on this iPhone, often about a year. For older days, use the copy from Xiaomi. You can use both.": {
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Önce onu oluştur: Dosyalar uygulamasında iPhone'umda › Mi Fitness'ı aç, DataBase klasörüne basılı tut ve Sıkıştır'a dokun. İçinde Mi Fitness'ın bu iPhone'da tuttukları var, çoğu zaman yaklaşık bir yıl. Daha eski günler için Xiaomi'nin kopyasını kullan. İkisini birden kullanabilirsin."
-          }
-        }
-      }
-    },
-    "This copy of Freeband was signed with another app's ID, so iOS doesn't let it open the folder itself.": {
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Freeband'in bu kopyası başka bir uygulamanın kimliğiyle imzalanmış, bu yüzden iOS klasörün kendisini açmasına izin vermiyor."
-          }
-        }
-      }
-    },
-    "This zip was read once. For newer days, delete it, make a new one and import that.": {
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Bu zip bir kez okundu. Daha yeni günler için onu sil, yenisini oluştur ve onu içe aktar."
-          }
-        }
-      }
-    },
-    "Imported days are marked on Today and Sleep. Mi Fitness's data has no HRV, and blood oxygen and stress only for days they were measured.": {
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "İçe aktarılan günler Bugün ve Uyku'da işaretlenir. Mi Fitness'ın verisinde HRV yok; kan oksijeni ve stres de yalnızca ölçüldükleri günlerde var."
-          }
-        }
-      }
-    },
-    "This isn't Mi Fitness data. Choose the zip Xiaomi sent you, the CSV files from it, or a zip of Mi Fitness's DataBase folder.": {
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Bu, Mi Fitness verisi değil. Xiaomi'nin gönderdiği zip'i, içindeki CSV dosyalarını ya da Mi Fitness'ın DataBase klasörünün zip'ini seç."
-          }
-        }
-      }
-    },
     "This file is damaged or not complete. Download it again, or make a new zip.": {
       "localizations": {
         "tr": {
           "stringUnit": {
             "state": "translated",
             "value": "Bu dosya bozuk ya da eksik. Yeniden indir ya da yeni bir zip oluştur."
+          }
+        }
+      }
+    },
+    "Import and backup": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "İçe aktarma ve yedek"
+          }
+        }
+      }
+    },
+    "What do you want to do?": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ne yapmak istiyorsun?"
+          }
+        }
+      }
+    },
+    "Bring data in": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Veri getir"
+          }
+        }
+      }
+    },
+    "From Mi Fitness, another iPhone or Xiaomi": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mi Fitness'tan, başka bir iPhone'dan veya Xiaomi'den"
+          }
+        }
+      }
+    },
+    "Save my data": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verilerimi kaydet"
+          }
+        }
+      }
+    },
+    "A full backup, or a CSV or JSON file": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tam yedek ya da CSV veya JSON dosyası"
+          }
+        }
+      }
+    },
+    "Last backup": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Son yedek"
+          }
+        }
+      }
+    },
+    "Where is your data?": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verilerin nerede?"
+          }
+        }
+      }
+    },
+    "About a year. New days come in by themselves.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yaklaşık bir yıl. Yeni günler kendiliğinden gelir."
+          }
+        }
+      }
+    },
+    "About a year.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yaklaşık bir yıl."
+          }
+        }
+      }
+    },
+    "Another Freeband": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Başka bir Freeband"
+          }
+        }
+      }
+    },
+    "A backup from another iPhone, or one you saved.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Başka bir iPhone'dan gelen ya da kaydettiğin bir yedek."
+          }
+        }
+      }
+    },
+    "A copy from Xiaomi": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Xiaomi'den gelen kopya"
+          }
+        }
+      }
+    },
+    "For days older than Mi Fitness keeps here.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mi Fitness'ın burada tuttuğundan daha eski günler için."
+          }
+        }
+      }
+    },
+    "What your band recorded is never replaced.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bandının kaydettiklerinin yerine hiçbir şey geçmez."
+          }
+        }
+      }
+    },
+    "What do you need?": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Neye ihtiyacın var?"
+          }
+        }
+      }
+    },
+    "Full backup": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tam yedek"
+          }
+        }
+      }
+    },
+    "Everything, to bring back into Freeband.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Her şey, Freeband'e geri getirmek için."
+          }
+        }
+      }
+    },
+    "Readings as CSV": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "CSV olarak ölçümler"
+          }
+        }
+      }
+    },
+    "For a spreadsheet.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hesap tablosu için."
+          }
+        }
+      }
+    },
+    "Readings as JSON": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "JSON olarak ölçümler"
+          }
+        }
+      }
+    },
+    "For other apps.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diğer uygulamalar için."
+          }
+        }
+      }
+    },
+    "These files aren't locked. Keep them somewhere only you can open.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu dosyalar kilitli değildir. Yalnızca senin açabileceğin bir yerde sakla."
+          }
+        }
+      }
+    },
+    "One file with everything Freeband keeps, for a new iPhone or to be on the safe side.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Freeband'in tuttuğu her şey tek dosyada; yeni bir iPhone için ya da tedbir olarak."
+          }
+        }
+      }
+    },
+    "The band's key is not in the file.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bandın anahtarı dosyada değildir."
+          }
+        }
+      }
+    },
+    "Make the backup": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yedeği oluştur"
+          }
+        }
+      }
+    },
+    "Making the backup…": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yedek oluşturuluyor…"
+          }
+        }
+      }
+    },
+    "day": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "gün"
+          }
+        }
+      }
+    },
+    "days": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "gün"
+          }
+        }
+      }
+    },
+    "imported day": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "içe aktarılan gün"
+          }
+        }
+      }
+    },
+    "imported days": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "içe aktarılan gün"
+          }
+        }
+      }
+    },
+    "new day": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "yeni gün"
+          }
+        }
+      }
+    },
+    "new days": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "yeni gün"
+          }
+        }
+      }
+    },
+    "updated day": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "güncellenen gün"
+          }
+        }
+      }
+    },
+    "updated days": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "güncellenen gün"
+          }
+        }
+      }
+    },
+    "day with scores": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "skoru olan gün"
+          }
+        }
+      }
+    },
+    "days with scores": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "skoru olan gün"
+          }
+        }
+      }
+    },
+    "Updated days": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Güncellenen günler"
+          }
+        }
+      }
+    },
+    "Days looked at": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bakılan günler"
+          }
+        }
+      }
+    },
+    "Stop reading Mi Fitness": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mi Fitness'ı okumayı bırak"
+          }
+        }
+      }
+    },
+    "Remove imported days": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "İçe aktarılan günleri kaldır"
+          }
+        }
+      }
+    },
+    "Removing asks first. What your band recorded stays.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kaldırmadan önce sorulur. Bandının kaydettikleri kalır."
+          }
+        }
+      }
+    },
+    "Bring my data over": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verilerimi getir"
+          }
+        }
+      }
+    },
+    "Used Freeband before? Bring everything from another iPhone or a backup.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Freeband'i daha önce kullandın mı? Her şeyi başka bir iPhone'dan ya da bir yedekten getir."
+          }
+        }
+      }
+    },
+    "Choose its folder once. After that, new days come in by themselves.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Klasörünü bir kez seç. Sonrasında yeni günler kendiliğinden gelir."
+          }
+        }
+      }
+    },
+    "Go to Browse › On My iPhone › Mi Fitness.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gözat › iPhone'umda › Mi Fitness'a git."
+          }
+        }
+      }
+    },
+    "This copy of Freeband was signed with another app's ID, so iOS doesn't let it open the Mi Fitness folder. A zip of it works.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Freeband'in bu kopyası başka bir uygulamanın kimliğiyle imzalanmış, bu yüzden iOS Mi Fitness klasörünü açmasına izin vermiyor. Klasörün zip'i işe yarar."
+          }
+        }
+      }
+    },
+    "In the Files app, open On My iPhone › Mi Fitness.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dosyalar uygulamasında iPhone'umda › Mi Fitness'ı aç."
+          }
+        }
+      }
+    },
+    "Hold the DataBase folder and tap Compress.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "DataBase klasörüne basılı tut ve Sıkıştır'a dokun."
+          }
+        }
+      }
+    },
+    "Come back, tap Choose file and choose DataBase.zip.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Geri gel, Dosya seç'e dokun ve DataBase.zip'i seç."
+          }
+        }
+      }
+    },
+    "Bring everything over from a backup.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Her şeyi bir yedekten getir."
+          }
+        }
+      }
+    },
+    "On the other iPhone, open Freeband settings › Import and backup › Save my data, and make a full backup.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diğer iPhone'da Freeband ayarları › İçe aktarma ve yedek › Verilerimi kaydet'i aç ve tam yedek oluştur."
+          }
+        }
+      }
+    },
+    "Send it here with AirDrop, or save it in Files.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AirDrop ile buraya gönder ya da Dosyalar'a kaydet."
+          }
+        }
+      }
+    },
+    "Tap Choose file.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dosya seç'e dokun."
+          }
+        }
+      }
+    },
+    "Your whole history, as far back as your account goes.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hesabının başlangıcına kadar tüm geçmişin."
+          }
+        }
+      }
+    },
+    "Ask Xiaomi for a copy of your Mi Fitness data.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Xiaomi'den Mi Fitness verilerinin bir kopyasını iste."
+          }
+        }
+      }
+    },
+    "Save the zip in Files and keep its password.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zip'i Dosyalar'a kaydet ve parolasını sakla."
+          }
+        }
+      }
+    },
+    "Updates by itself": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kendiliğinden güncellenir"
+          }
+        }
+      }
+    },
+    "Last read": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Son okuma"
+          }
+        }
+      }
+    },
+    "This file is locked": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu dosya kilitli"
+          }
+        }
+      }
+    },
+    "Enter the password Xiaomi gave you with it.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Xiaomi'nin dosyayla birlikte verdiği parolayı gir."
+          }
+        }
+      }
+    },
+    "Bring this file in?": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu dosya getirilsin mi?"
+          }
+        }
+      }
+    },
+    "Choose another file": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Başka bir dosya seç"
+          }
+        }
+      }
+    },
+    "Nothing new": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yeni bir şey yok"
+          }
+        }
+      }
+    },
+    "Freeband already has everything in it.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "İçindeki her şey Freeband'de zaten var."
+          }
+        }
+      }
+    },
+    "New days now come in when you open Freeband.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yeni günler artık Freeband'i açtığında gelir."
+          }
+        }
+      }
+    },
+    "A zip is read once. For newer days, delete it, make a new one and import that.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bir zip bir kez okunur. Daha yeni günler için onu sil, yenisini oluştur ve onu içe aktar."
+          }
+        }
+      }
+    },
+    "Done": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bitti"
+          }
+        }
+      }
+    },
+    "Choose one Freeband backup, without other files.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Başka dosya olmadan tek bir Freeband yedeği seç."
+          }
+        }
+      }
+    },
+    "This isn't a Freeband backup. Days from Mi Fitness can come in once your band is added.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu bir Freeband yedeği değil. Mi Fitness'taki günler, bandın eklendikten sonra getirilebilir."
+          }
+        }
+      }
+    },
+    "Freeband doesn't know this file. Choose a Freeband backup, the zip Xiaomi sent you, or a zip of Mi Fitness's DataBase folder.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Freeband bu dosyayı tanımıyor. Bir Freeband yedeği, Xiaomi'nin gönderdiği zip'i ya da Mi Fitness'ın DataBase klasörünün zip'ini seç."
           }
         }
       }
