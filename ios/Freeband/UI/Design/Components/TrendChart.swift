@@ -5,6 +5,9 @@ enum TrendRange: Int, CaseIterable, Identifiable, Sendable {
     case week = 7
     case month = 30
     case quarter = 90
+    case half = 182
+    case year = 365
+    case twoYears = 730
 
     var id: Int { rawValue }
 
@@ -13,6 +16,9 @@ enum TrendRange: Int, CaseIterable, Identifiable, Sendable {
         case .week: String(localized: "7 days")
         case .month: String(localized: "30 days")
         case .quarter: String(localized: "90 days")
+        case .half: String(localized: "6 months")
+        case .year: String(localized: "1 year")
+        case .twoYears: String(localized: "2 years")
         }
     }
 
@@ -21,7 +27,35 @@ enum TrendRange: Int, CaseIterable, Identifiable, Sendable {
         case .week: String(localized: "7d", comment: "7 days, short")
         case .month: String(localized: "30d", comment: "30 days, short")
         case .quarter: String(localized: "90d", comment: "90 days, short")
+        case .half: String(localized: "6m", comment: "6 months, short")
+        case .year: String(localized: "1y", comment: "1 year, short")
+        case .twoYears: String(localized: "2y", comment: "2 years, short")
         }
+    }
+
+    /// What one point of a single metric's chart stands for.
+    var step: PlotStep {
+        switch self {
+        case .week, .month: .day
+        case .quarter, .half, .year: .week
+        case .twoYears: .month
+        }
+    }
+
+    /// Long enough for dates to need their year.
+    var spansYears: Bool { rawValue > TrendRange.quarter.rawValue }
+
+    /// From 90 days up the date axis names months: every one, or as many as fit.
+    var monthsPerLabel: Int {
+        switch self {
+        case .year: 2
+        case .twoYears: 6
+        default: 1
+        }
+    }
+
+    var monthFormat: Date.FormatStyle {
+        self == .twoYears ? .dateTime.month(.abbreviated).year(.twoDigits) : .dateTime.month(.abbreviated)
     }
 }
 
@@ -103,7 +137,7 @@ enum TrendMetric: String, CaseIterable, Identifiable, Sendable {
     }
 }
 
-/// A metric over 7, 30 or 90 days (90 shows weekly means). Header: title with unit, then the
+/// A metric over 7 days to 2 years (weekly means from 90 days, monthly ones for 2 years). Header: title with unit, then the
 /// value line, the average until you drag across the chart, then the selected day (no floating
 /// tooltip). A dashed rule marks the average; on score charts the band thresholds are the
 /// y ticks and their gridlines. The y axis sits on the trailing edge with three ticks.
@@ -148,7 +182,7 @@ struct TrendChart: View {
         self.format = { metric.format($0, locale: $1) }
         self.points = points
         let span = range.wrappedValue
-        period = PlotPeriod(points: points, days: span.rawValue, weekly: span == .quarter, hrv: metric == .hrv && style == .full)
+        period = PlotPeriod(points: points, days: span.rawValue, step: span.step, hrv: metric == .hrv && style == .full)
         _range = range
         self.showsRangePicker = showsRangePicker
         self.style = style
@@ -169,7 +203,7 @@ struct TrendChart: View {
         self.format = format
         self.points = points
         let span = range.wrappedValue
-        period = PlotPeriod(points: points, days: span.rawValue, weekly: span == .quarter, hrv: false)
+        period = PlotPeriod(points: points, days: span.rawValue, step: span.step, hrv: false)
         _range = range
         self.showsRangePicker = showsRangePicker
         self.style = style
@@ -182,7 +216,7 @@ struct TrendChart: View {
     private var buckets: [Bucket] { period.buckets }
     private var window: TrendWindow { period.current }
     private var calendar: Calendar { .current }
-    private var bucketUnit: Calendar.Component { range == .quarter ? .weekOfYear : .day }
+    private var bucketUnit: Calendar.Component { range.step.component }
     private var comparingNow: Bool { style == .full && comparing && period.prior.count > 0 }
 
     private var coverage: String {
@@ -282,7 +316,11 @@ struct TrendChart: View {
                         HStack {
                             Text(coverage).fixedSize()
                             Spacer()
-                            if range == .quarter { Text("Weekly points").fixedSize() }
+                            switch range.step {
+                            case .day: EmptyView()
+                            case .week: Text("Weekly points").fixedSize()
+                            case .month: Text("Monthly points").fixedSize()
+                            }
                         }
                         Text(coverage)
                     }
@@ -353,11 +391,20 @@ struct TrendChart: View {
     }
 
     private func selectedLabel(_ date: Date) -> String {
-        if range == .quarter {
-            let day = date.formatted(.dateTime.day().month(.abbreviated).locale(locale))
+        switch range.step {
+        case .day: break
+        case .week:
+            let day = date.formatted(dayFormat)
             return String(localized: "week of \(day)", comment: "Selected weekly mean")
+        case .month:
+            return date.formatted(.dateTime.month(.wide).year().locale(locale))
         }
         return date.formatted(.dateTime.weekday(.abbreviated).day().month(.abbreviated).locale(locale))
+    }
+
+    private var dayFormat: Date.FormatStyle {
+        let day = Date.FormatStyle.dateTime.day().month(.abbreviated).locale(locale)
+        return range.spansYears ? day.year() : day
     }
 
     private func axisNumber(_ value: Double) -> String {
@@ -444,9 +491,9 @@ struct TrendChart: View {
                             .font(.fb(.caption, bold: bold))
                             .foregroundStyle(.textSecondary)
                     }
-                case .quarter:
-                    AxisMarks(values: .stride(by: .month)) { _ in
-                        AxisValueLabel(format: .dateTime.month(.abbreviated).locale(locale), collisionResolution: .greedy)
+                case .quarter, .half, .year, .twoYears:
+                    AxisMarks(values: .stride(by: .month, count: range.monthsPerLabel)) { _ in
+                        AxisValueLabel(format: range.monthFormat.locale(locale), collisionResolution: .greedy)
                             .font(.fb(.caption, bold: bold))
                             .foregroundStyle(.textSecondary)
                     }
@@ -524,7 +571,7 @@ private extension TrendChart {
                 }
                 Button { zoom(0.5) } label: {
                     Image(systemName: "minus.magnifyingglass").frame(width: 44, height: 44)
-                }.accessibilityIdentifier("freeband.trend.out").accessibilityLabel(Text("Zoom out")).disabled(range == .quarter)
+                }.accessibilityIdentifier("freeband.trend.out").accessibilityLabel(Text("Zoom out")).disabled(range == TrendRange.allCases.last)
                 Button { zoom(2) } label: {
                     Image(systemName: "plus.magnifyingglass").frame(width: 44, height: 44)
                 }.accessibilityIdentifier("freeband.trend.in").accessibilityLabel(Text("Zoom in")).disabled(range == .week)
@@ -538,7 +585,7 @@ private extension TrendChart {
         let earlier = selected == nil ? period.prior.average : selected?.previous
         let begin = selected?.previousStart ?? buckets.first?.previousStart
         let end = selected?.previousEnd ?? buckets.last?.previousEnd
-        let interval = [begin, end == begin ? nil : end].compactMap { $0?.formatted(.dateTime.day().month(.abbreviated).locale(locale)) }
+        let interval = [begin, end == begin ? nil : end].compactMap { $0?.formatted(dayFormat) }
         let dates = interval.joined(separator: " – ")
         return HStack(spacing: FBSpace.xs) {
             Path { path in
@@ -616,9 +663,13 @@ struct ReferenceLegend: View {
 extension TrendChart: AXChartDescriptorRepresentable {
     func makeChartDescriptor() -> AXChartDescriptor {
         let buckets = buckets
-        let labels = buckets.map { $0.date.formatted(.dateTime.day().month(.abbreviated)) }
-        let x = AXCategoricalDataAxisDescriptor(title: range == .quarter ? String(localized: "Week") : String(localized: "Day"),
-                                                categoryOrder: labels)
+        let labels = buckets.map { $0.date.formatted(dayFormat) }
+        let unit = switch range.step {
+        case .day: String(localized: "Day")
+        case .week: String(localized: "Week")
+        case .month: String(localized: "Month")
+        }
+        let x = AXCategoricalDataAxisDescriptor(title: unit, categoryOrder: labels)
         let yRange = domain(buckets, average: window.average)
         let y = AXNumericDataAxisDescriptor(title: heading, range: yRange, gridlinePositions: thresholds) { format($0, .current) }
         let points = zip(labels, buckets).map { label, bucket in AXDataPoint(x: label, y: bucket.value) }

@@ -840,7 +840,7 @@ func chartDay(_ delta: Int) -> Date { drawCalendar.date(byAdding: .day, value: d
 let plotPoints = (-179...0).map { offset -> TrendPoint in
     TrendPoint(date: chartDay(offset), value: offset == -1 ? nil : Double(200 + offset))
 }
-let drawn = PlotPeriod(points: plotPoints.reversed(), days: 7, weekly: false, hrv: true, calendar: drawCalendar)
+let drawn = PlotPeriod(points: plotPoints.reversed(), days: 7, step: .day, hrv: true, calendar: drawCalendar)
 equal("seven local days across DST", drawn.buckets.count, 7)
 near("prior aligned by day", drawn.buckets.last?.previous, 193)
 near("selected day after DST", drawn.bucket(at: chartDay(-3).addingTimeInterval(7200), calendar: drawCalendar)?.value, 197)
@@ -848,10 +848,10 @@ check("missing day does not jump", drawn.bucket(at: chartDay(-1), calendar: draw
 equal("coverage", drawn.current.count, 6)
 equal("HRV uses last 14 recorded", drawn.buckets.last?.reference?.days, 14)
 near("HRV median excludes current and gap", drawn.buckets.last?.reference?.median, 191.5)
-let earlyPlot = PlotPeriod(points: Array(plotPoints.suffix(4)), days: 7, weekly: false, hrv: true, calendar: drawCalendar)
+let earlyPlot = PlotPeriod(points: Array(plotPoints.suffix(4)), days: 7, step: .day, hrv: true, calendar: drawCalendar)
 equal("HRV calibrating", earlyPlot.buckets.last?.reference?.status, .calibrating)
 equal("HRV calibration nights", earlyPlot.buckets.last?.reference?.days, 2)
-let quarterPlot = PlotPeriod(points: plotPoints, days: 90, weekly: true, hrv: true, calendar: drawCalendar)
+let quarterPlot = PlotPeriod(points: plotPoints, days: 90, step: .week, hrv: true, calendar: drawCalendar)
 near("last partial Mon-Wed, Tue missing", quarterPlot.buckets.last?.value, 199)
 near("earlier aligned partial window", quarterPlot.buckets.last?.previous, 109)
 equal("90 day start", quarterPlot.buckets.first?.start, chartDay(-89))
@@ -859,8 +859,67 @@ equal("prior window start", quarterPlot.buckets.first?.previousStart, chartDay(-
 equal("pinch in", PlotPeriod.zoom(days: 90, scale: 1.4), 30)
 equal("pinch out", PlotPeriod.zoom(days: 7, scale: 0.6), 30)
 equal("ignore jitter", PlotPeriod.zoom(days: 7, scale: 1.04), 7)
-equal("cap zoom", PlotPeriod.zoom(days: 90, scale: 0.4), 90)
-equal("empty history", PlotPeriod(points: [], days: 7, weekly: false, hrv: true).buckets.count, 0)
+equal("pinch out past a quarter", PlotPeriod.zoom(days: 90, scale: 0.4), 182)
+equal("pinch in from two years", PlotPeriod.zoom(days: 730, scale: 2), 365)
+equal("cap zoom", PlotPeriod.zoom(days: 730, scale: 0.4), 730)
+equal("cap zoom in", PlotPeriod.zoom(days: 7, scale: 3), 7)
+// Two years ending Wednesday 11 March 2026: 12 March 2024 is the first day. A point's value is its
+// month's number, and 100 more on the 15th, so a month's mean is the number + 100 / its days with data.
+let longPoints = (-1459...0).map { offset -> TrendPoint in
+    let date = chartDay(offset), parts = drawCalendar.dateComponents([.month, .day], from: date)
+    return TrendPoint(date: date, value: Double(parts.month!) + (parts.day == 15 ? 100 : 0))
+}
+let years = PlotPeriod(points: longPoints, days: 730, step: .month, hrv: false, calendar: drawCalendar)
+equal("March 2024 to March 2026 is 25 months", years.buckets.count, 25)
+equal("the first month begins with the range", years.buckets.first?.start, drawCalendar.date(from: DateComponents(year: 2024, month: 3, day: 12)))
+equal("but is drawn as its month", years.buckets.first?.date, drawCalendar.date(from: DateComponents(year: 2024, month: 3, day: 1)))
+near("20 days of March 2024", years.buckets.first?.value, 3 + 100.0 / 20)
+near("April 2024", years.buckets[1].value, 4 + 100.0 / 30)
+near("February 2025 has 28 days", years.buckets[11].value, 2 + 100.0 / 28)
+near("11 days of March 2026, no 15th", years.buckets.last?.value, 3)
+equal("every day counted", years.current.count, 730)
+equal("a day finds its month", years.bucket(at: drawCalendar.date(from: DateComponents(year: 2025, month: 2, day: 28, hour: 23))!, calendar: drawCalendar)?.date,
+      drawCalendar.date(from: DateComponents(year: 2025, month: 2, day: 1)))
+// 365 days back from Wednesday 11 March 2026 is Wednesday 12 March 2025: 5 days, 51 weeks, 3 days.
+let oneYear = PlotPeriod(points: longPoints, days: 365, step: .week, hrv: true, calendar: drawCalendar)
+equal("a year of weeks", oneYear.buckets.count, 53)
+equal("first and last week", [oneYear.buckets.first?.end, oneYear.buckets.last?.start], [chartDay(-360), chartDay(-2)])
+equal("HRV range reaches back past the year", oneYear.buckets.first?.reference?.days, 14)
+let timed = Date()
+for _ in 0 ..< 8 { _ = PlotPeriod(points: longPoints, days: 730, step: .month, hrv: false, calendar: drawCalendar) }
+print(String(format: "   eight charts of two years: %.3f s", Date().timeIntervalSince(timed)))
+
+equal("thinned", PlotPeriod.thinned([1, 3, nil, nil, 5, nil, 7], to: 3), [2, nil, 6])
+equal("short enough already", PlotPeriod.thinned([1, nil], to: 3), [1, nil])
+
+func analysisRow(_ offset: Int, sleep: Double? = nil, nap: Double = 0, bed: Double? = nil, stages: (Double, Double, Double)? = nil,
+                 strain: Double? = nil, zones: [Int]? = nil) -> AnalysisRow {
+    let date = chartDay(offset)
+    return AnalysisRow(day: AnalysisDay(day: DayKey(date: date, offsetMinutes: drawCalendar.timeZone.secondsFromGMT(for: date) / 60),
+                                        sleepMinutes: sleep, napMinutes: nap, bedMinute: bed, wakeMinute: bed.map { $0 + 480 }, strain: strain),
+                       date: date, deep: stages?.0, rem: stages?.1, light: stages?.2, zones: zones)
+}
+// Sunday 8 March 2026, then Monday 9 to Wednesday 11.
+let someDays = [
+    analysisRow(-3, sleep: 300, bed: 1400, strain: 4),
+    analysisRow(-2, sleep: 400, nap: 60, bed: 1410, stages: (100, 100, 200), strain: 8, zones: [10, 0, 3, 0, 0]),
+    analysisRow(-1, nap: 90),
+    analysisRow(0, sleep: 500, bed: 30, strain: 12, zones: [21, 0, 0, 0, 1]),
+]
+equal("days stay days", AnalysisRow.averaged(someDays, by: .day, calendar: drawCalendar), someDays)
+let weeksOf = AnalysisRow.averaged(someDays, by: .week, calendar: drawCalendar)
+equal("two weeks", weeksOf.map(\.date), [chartDay(-9), chartDay(-2)])
+near("mean sleep of the nights there are", weeksOf.last?.day.sleepMinutes, 450)
+near("naps over the same days", weeksOf.last?.day.napMinutes, 30)
+near("stages as shares of the mean", weeksOf.last?.deep, 112.5)
+near("light too", weeksOf.last?.light, 225)
+near("mean strain", weeksOf.last?.day.strain, 10)
+// 11:30 and 12:30, either side of where the clock wraps: noon, not the middle of the night.
+near("bed times across noon", weeksOf.last?.day.bedMinute, 1440)
+equal("zones", weeksOf.last?.zones, [16, 0, 2, 0, 1])
+check("a week without stages or zones has none", weeksOf[0].deep == nil && weeksOf[0].zones == nil && weeksOf[0].day.recovery == nil)
+near("a month over both weeks", AnalysisRow.averaged(someDays, by: .month, calendar: drawCalendar).first?.day.sleepMinutes, 400)
+equal("empty history", PlotPeriod(points: [], days: 7, step: .day, hrv: true).buckets.count, 0)
 
 print("\(passed) passed, \(failed) failed")
 exit(failed == 0 ? 0 : 1)
