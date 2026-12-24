@@ -12,7 +12,8 @@ extension AppModel {
     // MARK: keys
 
     /// Adds one band per MAC for the chosen keys, or adds the keys to a band already added.
-    /// Keys that worked before stay first; new ones are tried after them.
+    /// Keys that worked before stay first; new ones are tried after them, in place of one added
+    /// earlier that the band refused.
     @discardableResult
     func add(keys: [BandKey]) -> [Band] {
         guard !isDemo else { return [] }
@@ -32,7 +33,7 @@ extension AppModel {
                 band.name = BandKey.bestName(group)
                 band.model = Band.modelCode(for: band.name)
             }
-            Vault.setBandKeys(Vault.bandKeys(band.id) + group.map(\.hex), for: band.id)
+            Vault.setBandKeys(unprovenKeys.adding(group.map(\.hex), to: Vault.bandKeys(band.id), for: band.id), for: band.id)
             if !result.contains(where: { $0.id == band.id }) { result.append(band) }
         }
         try? context.save()

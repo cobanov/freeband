@@ -19,7 +19,7 @@ struct OnboardingView: View {
                 switch step {
                 case 1: WelcomeStep(next: { step = 2 }, demo: { session.setDemo(true) })
                 case 2: KeyImportStep { bands in added = bands; step = 3 }
-                default: ConnectStep(bands: added) { onboarded = true }
+                default: ConnectStep(bands: added, changeKey: { step = 2 }) { onboarded = true }
                 }
             }
             .transition(.fbFade)
@@ -111,9 +111,30 @@ private struct WelcomeStep: View {
     }
 }
 
-/// Onboarding step 2: pick the Mi Fitness folder, read the keys on the phone, choose bands.
+/// Onboarding step 2: the band's key, read from the Mi Fitness folder or entered by hand.
 struct KeyImportStep: View {
     var title = String(localized: "Get your band's key")
+    let done: ([Band]) -> Void
+
+    @State private var entering = false
+
+    var body: some View {
+        Group {
+            if entering {
+                KeyEntryStep(useFolder: { entering = false }, done: done)
+            } else {
+                KeyFolderStep(title: title, enterKey: { entering = true }, done: done)
+            }
+        }
+        .transition(.fbFade)
+        .fbStateAnimation(entering)
+    }
+}
+
+/// Pick the Mi Fitness folder, read the keys on the phone, choose bands.
+private struct KeyFolderStep: View {
+    let title: String
+    let enterKey: () -> Void
     let done: ([Band]) -> Void
 
     @EnvironmentObject private var model: AppModel
@@ -172,6 +193,9 @@ struct KeyImportStep: View {
                 if !found.isEmpty {
                     Button(String(localized: "Choose another folder")) { picking = true }
                         .buttonStyle(.fbTertiary)
+                } else {
+                    Button(String(localized: "I already have the key"), action: enterKey)
+                        .buttonStyle(.fbTertiary)
                 }
             }
             .padding(.horizontal, FBSpace.gutter)
@@ -201,26 +225,12 @@ struct KeyImportStep: View {
     private func bandRow(_ group: [BandKey], last: Bool) -> some View {
         let lead = group[0]
         let picked = group.allSatisfy { chosen.contains($0.hex) }
-        return Button {
+        return ChoiceRow(title: Band.displayName(name: BandKey.bestName(group), mac: lead.mac),
+                         subtitle: group.count == 1 ? String(localized: "Key \(lead.masked)")
+                                                    : String(localized: "\(group.count) keys found; Freeband picks the one that works"),
+                         picked: picked, last: last) {
             for key in group { if picked { chosen.remove(key.hex) } else { chosen.insert(key.hex) } }
-        } label: {
-            HStack(spacing: FBSpace.s) {
-                Image(systemName: picked ? "checkmark.circle.fill" : "circle")
-                    .font(.system(size: 20, weight: .light))
-                    .foregroundStyle(picked ? Color.action : Color.textSecondary)
-                    .accessibilityHidden(true)
-                ListRow(title: Band.displayName(name: BandKey.bestName(group), mac: lead.mac),
-                        subtitle: group.count == 1 ? String(localized: "Key \(lead.masked)")
-                                                   : String(localized: "\(group.count) keys found; Freeband picks the one that works"),
-                        accessory: .none, showsDivider: false)
-            }
-            .padding(.leading, FBSpace.s)
-            .overlay(alignment: .bottom) {
-                if !last { Rectangle().fill(.hairline).frame(height: FBStroke.hairline).padding(.leading, FBSpace.s) }
-            }
         }
-        .buttonStyle(.fbRow)
-        .accessibilityAddTraits(picked ? .isSelected : [])
     }
 
     private func instruction(_ number: Int, _ text: String) -> some View {
@@ -235,6 +245,177 @@ struct KeyImportStep: View {
                 .fixedSize(horizontal: false, vertical: true)
         }
         .accessibilityElement(children: .combine)
+    }
+}
+
+/// A band in a list to choose from.
+private struct ChoiceRow: View {
+    let title: String
+    var subtitle: String?
+    let picked: Bool
+    let last: Bool
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: FBSpace.s) {
+                Image(systemName: picked ? "checkmark.circle.fill" : "circle")
+                    .font(.system(size: 20, weight: .light))
+                    .foregroundStyle(picked ? Color.action : Color.textSecondary)
+                    .accessibilityHidden(true)
+                ListRow(title: title, subtitle: subtitle, accessory: .none, showsDivider: false)
+            }
+            .padding(.leading, FBSpace.s)
+            .overlay(alignment: .bottom) {
+                if !last { Rectangle().fill(.hairline).frame(height: FBStroke.hairline).padding(.leading, FBSpace.s) }
+            }
+        }
+        .buttonStyle(.fbRow)
+        .accessibilityAddTraits(picked ? .isSelected : [])
+    }
+}
+
+/// The key typed or pasted, for someone who has it from another tool. A key alone doesn't say
+/// which band it opens, so this asks: the bands iOS is connected to, or the end of a band's name.
+private struct KeyEntryStep: View {
+    let useFolder: () -> Void
+    let done: ([Band]) -> Void
+
+    private enum Choice: Equatable { case connected(String), other }
+
+    @EnvironmentObject private var model: AppModel
+    @EnvironmentObject private var link: BandLink
+    @Environment(\.scenePhase) private var scenePhase
+    @State private var key = ""
+    @State private var ending = ""
+    @State private var connected: [String] = []
+    @State private var choice: Choice?
+    @State private var keyProblem: String?
+    @State private var bandProblem: String?
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: FBSpace.m) {
+                StepTitle(text: String(localized: "Enter your band's key"))
+                    .padding(.top, FBSpace.m)
+                Text("Paste the 32-character key you got from another tool. Freeband stores it only in this phone's keychain.")
+                    .textStyle(.body)
+                    .foregroundStyle(.textBody)
+                    .fixedSize(horizontal: false, vertical: true)
+
+                VStack(alignment: .leading, spacing: FBSpace.xs) {
+                    HStack(spacing: FBSpace.s) {
+                        TextField(String(localized: "32-character key"), text: $key, axis: .vertical)
+                            .font(.system(.body, design: .monospaced))
+                            .lineLimit(1...4)
+                            .plainEntry()
+                            .privacySensitive()
+                        // The system's own button, so iOS doesn't ask before each paste. It draws a
+                        // white label and ignores a paste it finds hard to read, hence the fixed gray.
+                        PasteButton(payloadType: String.self) { key = $0.first ?? "" }
+                            .labelStyle(.titleOnly)
+                            .tint(Color(white: 0.35))
+                    }
+                    .padding(FBSpace.s)
+                    .fbCardBackground()
+                    if let keyProblem { problem(keyProblem) }
+                }
+
+                VStack(alignment: .leading, spacing: FBSpace.xs) {
+                    if !connected.isEmpty {
+                        Text("Which band is it for?")
+                            .textStyle(.body)
+                            .foregroundStyle(.textSecondary)
+                        ListCard {
+                            ForEach(connected, id: \.self) { name in
+                                ChoiceRow(title: name, picked: choice == .connected(name), last: false) { choice = .connected(name) }
+                            }
+                            ChoiceRow(title: String(localized: "Another band"), picked: choice == .other, last: true) { choice = .other }
+                        }
+                    }
+                    if typesEnding {
+                        Text("Last 4 characters of the band's Bluetooth name")
+                            .textStyle(.body)
+                            .foregroundStyle(.textSecondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                        TextField(text: $ending, prompt: Text(verbatim: "5E6F")) { Text("Last 4 characters of the band's Bluetooth name") }
+                            .font(.system(.body, design: .monospaced))
+                            .plainEntry()
+                            .padding(FBSpace.s)
+                            .fbCardBackground()
+                    }
+                    if let bandProblem { problem(bandProblem) }
+                    if typesEnding {
+                        Footnote(String(localized: "The name is in Settings › Bluetooth. “Xiaomi Smart Band 10 5E6F” ends in 5E6F."))
+                    }
+                }
+
+                Button(String(localized: "Use the Mi Fitness folder"), action: useFolder)
+                    .buttonStyle(.fbTertiary)
+            }
+            .padding(.horizontal, FBSpace.gutter)
+            .padding(.bottom, FBSpace.m)
+        }
+        .scrollDismissesKeyboard(.interactively)
+        .fbPinnedPrimary(String(localized: "Continue"), background: .canvas, action: submit)
+        .onAppear(perform: refresh)
+        .onChange(of: link.bluetooth) { refresh() }
+        .onChange(of: scenePhase) { _, phase in if phase == .active { refresh() } }
+        .onChange(of: key) { keyProblem = nil }
+        .onChange(of: ending) { bandProblem = nil }
+        .onChange(of: choice) { bandProblem = nil }
+    }
+
+    /// No band to pick from, or the one wanted isn't among them.
+    private var typesEnding: Bool { connected.isEmpty || choice == .other }
+
+    private func refresh() {
+        connected = link.connectedBandNames()
+        if case .connected(let name) = choice, !connected.contains(name) { choice = nil }
+        guard choice == nil else { return }
+        if !ending.isEmpty { choice = .other } else if connected.count == 1 { choice = .connected(connected[0]) }
+    }
+
+    private func submit() {
+        keyProblem = nil
+        bandProblem = nil
+        var hex: String?
+        do { hex = try KeyEntry.key(from: key) } catch { keyProblem = error.localizedDescription }
+
+        var name = ending
+        if !typesEnding, case .connected(let picked) = choice { name = picked }
+        let suffix = typesEnding || choice != nil ? KeyEntry.suffix(from: name) : nil
+        if suffix == nil {
+            bandProblem = typesEnding ? String(localized: "Enter the 4 characters at the end of the band's name: digits and the letters A to F.")
+                                      : String(localized: "Choose the band this key is for.")
+        }
+        guard let hex, let suffix else {
+            let problems = [keyProblem, bandProblem].compactMap { $0 }.joined(separator: " ")
+            AccessibilityNotification.Announcement(problems).post()
+            return
+        }
+        // With only the ending, the first connection settles the name (AppModel.identified).
+        done(model.add(keys: [BandKey(name: KeyEntry.name(from: name), mac: suffix, hex: hex)]))
+    }
+
+    private func problem(_ text: String) -> some View {
+        Label {
+            Text(text).fixedSize(horizontal: false, vertical: true)
+        } icon: {
+            Image(systemName: "exclamationmark.circle.fill").foregroundStyle(.low)
+        }
+        .textStyle(.body)
+        .foregroundStyle(.textPrimary)
+    }
+}
+
+private extension View {
+    /// For codes: no capitals, corrections or suggestions, and nothing for the keyboard to learn.
+    func plainEntry() -> some View {
+        textInputAutocapitalization(.never)
+            .autocorrectionDisabled()
+            .keyboardType(.asciiCapable)
+            .foregroundStyle(.textPrimary)
     }
 }
 
@@ -254,6 +435,7 @@ struct KeyImportSheet: View {
 
 private struct ConnectStep: View {
     let bands: [Band]
+    let changeKey: () -> Void
     let finish: () -> Void
 
     @EnvironmentObject private var model: AppModel
@@ -308,6 +490,10 @@ private struct ConnectStep: View {
                     }
                     .buttonStyle(.fbPrimary)
                     .disabled(link.phase.isBusy || band == nil)
+                    if tried, !link.phase.isBusy, case .failed(.wrongKey)? = link.lastOutcome {
+                        Button(String(localized: "Change the key"), action: changeKey)
+                            .buttonStyle(.fbSecondary(fullWidth: true))
+                    }
                     Button(String(localized: "Skip for now"), action: finish)
                         .buttonStyle(.fbTertiary(fullWidth: true))
                 }

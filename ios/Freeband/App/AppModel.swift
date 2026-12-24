@@ -35,6 +35,8 @@ final class AppModel: ObservableObject {
     private var sessionIngest = IngestSummary()
     /// Earliest day per band whose scores must be recomputed once no session is running.
     var pendingRollup: [UUID: DayKey] = [:]
+    /// Keys added in this run that haven't opened their band yet (AppModel+Keys.swift).
+    var unprovenKeys = UnprovenKeys()
     private var ingestTask: Task<Void, Never>?
     private var ingestAgain = false
     private var dayObservers: [NSObjectProtocol] = []
@@ -72,6 +74,9 @@ final class AppModel: ObservableObject {
         link.onSample = { [weak self] id, draft in self?.record(id, draft) }
         link.onFinish = { [weak self] id, outcome in self?.sessionEnded(id, outcome) }
         link.onIdentified = { [weak self] id, keyIndex, name in self?.identified(id, keyIndex, name) }
+        link.onKeysRefused = { [weak self] id, keys in
+            self?.unprovenKeys.refuse(keys.map { $0.map { String(format: "%02x", $0) }.joined() }, for: id)
+        }
         link.storedActivityFile = { [weak self] id, hex in
             self?.blob(id, hex)?.fetchedAt
         }
@@ -416,6 +421,7 @@ final class AppModel: ObservableObject {
     /// D9B9") settles its name and model.
     private func identified(_ id: UUID, _ keyIndex: Int, _ name: String?) {
         var keys = Vault.bandKeys(id)
+        if keyIndex < keys.count { unprovenKeys.accept(keys[keyIndex], for: id) }
         if keyIndex > 0, keyIndex < keys.count {
             keys.insert(keys.remove(at: keyIndex), at: 0)
             Vault.setBandKeys(keys, for: id)
