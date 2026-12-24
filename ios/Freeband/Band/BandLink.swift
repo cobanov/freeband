@@ -140,7 +140,7 @@ final class BandLink: NSObject, ObservableObject {
             case .unauthorized: return BandLink.message(for: .unauthorized)
             case .bluetoothUnsupported: return BandLink.message(for: .unsupported)
             case .bluetoothNotReady: return BandLink.message(for: .unknown)
-            case .wrongKey: return String(localized: "The key doesn't match this band. Sync the band in Mi Fitness, then read the key again.")
+            case .wrongKey: return String(localized: "The key doesn't match this band. Enter the right key, or sync the band in Mi Fitness and read it again.")
             case .notFound: return String(localized: "Band not found. Make sure it's on your wrist, nearby and charged.")
             case .timeout: return String(localized: "The band didn't answer. Close Mi Fitness and try again.")
             case .disconnected: return String(localized: "The connection dropped. Bring the band closer and try again.")
@@ -234,6 +234,8 @@ final class BandLink: NSObject, ObservableObject {
     @Published private(set) var lastOutcome: Outcome?
     /// After authentication: which candidate key worked and the band's own Bluetooth name.
     var onIdentified: ((UUID, Int, String?) -> Void)?
+    /// The band refused all of these keys.
+    var onKeysRefused: ((UUID, [Data]) -> Void)?
     /// When the copy of a file on the phone was fetched; nil when there is none.
     var storedActivityFile: ((UUID, String) -> Date?)?
     /// A complete, CRC-checked activity file.
@@ -592,6 +594,13 @@ final class BandLink: NSObject, ObservableObject {
         if nearby != matches { nearby = matches }
     }
 
+    /// Names of the bands iOS is connected to, for a key entered by hand: it comes without a band.
+    func connectedBandNames() -> [String] {
+        guard central.state == .poweredOn else { return [] }
+        let names = central.retrieveConnectedPeripherals(withServices: [Self.fe95]).compactMap(\.name)
+        return Set(names.filter { KeyEntry.suffix(from: $0) != nil }).sorted()
+    }
+
     // MARK: finding the band
 
     private func locate(_ thisRun: Int) {
@@ -911,6 +920,7 @@ final class BandLink: NSObject, ObservableObject {
                 if keyIndex + 1 < target.keys.count {
                     retryWithNextKey()
                 } else {
+                    onKeysRefused?(target.id, target.keys)
                     fail(.wrongKey)
                 }
                 return

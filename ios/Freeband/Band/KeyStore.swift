@@ -195,9 +195,7 @@ enum KeyLoader {
         var keys: [BandKey] = []
         for dict in dictionaries {
             guard let field = dict.keys.first(where: { $0.lowercased().replacingOccurrences(of: "_", with: "") == "encryptkey" }),
-                  var hex = text(dict[field])?.lowercased() else { continue }
-            if hex.hasPrefix("0x") { hex.removeFirst(2) }
-            guard hex.count == 32, hex.allSatisfy(\.isHexDigit) else { continue }
+                  let hex = text(dict[field]).flatMap({ try? KeyEntry.key(from: $0) }) else { continue }
             let key = BandKey(name: text(dict["name"]) ?? text(dict["deviceName"]) ?? "(isimsiz)",
                               mac: text(dict["mac"]) ?? text(dict["randomMac"]) ?? text(dict["bleMac"]),
                               hex: hex)
@@ -213,6 +211,104 @@ enum KeyLoader {
         guard text.contains("CFKeyedArchiverUID"),
               let range = text.range(of: #"value = (\d+)"#, options: .regularExpression) else { return nil }
         return Int(text[range].dropFirst("value = ".count))
+    }
+}
+
+/// Checks a key and a band name that someone typed or pasted.
+enum KeyEntry {
+    /// Why a key was refused. The messages never repeat what was entered.
+    enum Problem: LocalizedError, Equatable {
+        case empty, notHex, length(Int)
+
+        var errorDescription: String? {
+            switch self {
+            case .empty: return String(localized: "Paste the band's key first.")
+            case .notHex: return String(localized: "That isn't a band key. A key has only the digits 0 to 9 and the letters a to f.")
+            case .length(let count): return String(localized: "A key has 32 characters. This one has \(count).")
+            }
+        }
+    }
+
+    /// The key as Freeband stores it: 32 lowercase hex digits. Spaces, line breaks, capitals and
+    /// a leading 0x are fine: a copied key can come with any of them.
+    static func key(from text: String) throws -> String {
+        var hex = text.filter { !$0.isWhitespace }.lowercased()
+        if hex.hasPrefix("0x") { hex.removeFirst(2) }
+        guard !hex.isEmpty else { throw Problem.empty }
+        guard hex.allSatisfy(isHex) else { throw Problem.notHex }
+        guard hex.count == 32 else { throw Problem.length(hex.count) }
+        return hex
+    }
+
+    /// The four characters at the end of a band's Bluetooth name ("Xiaomi Smart Band 10 5E6F"),
+    /// from the whole name or typed alone. They are how Freeband finds the band.
+    static func suffix(from name: String) -> String? {
+        guard let last = name.split(whereSeparator: \.isWhitespace).last,
+              last.count == 4, last.allSatisfy(isHex) else { return nil }
+        return last.uppercased()
+    }
+
+    /// The band's name, when what was entered reads like one, else empty. Names are shown and
+    /// logged, so a key put in the name field by mistake must not become one.
+    static func name(from text: String) -> String {
+        let name = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        let compact = name.lowercased()
+        return compact.contains("band") || compact.contains("watch") ? name : ""
+    }
+
+    /// isHexDigit alone also accepts full-width digits, which don't convert to bytes.
+    private static func isHex(_ character: Character) -> Bool { character.isASCII && character.isHexDigit }
+}
+
+/// A band's keys as one line of text to keep outside the phone, and back:
+///
+///     Freeband key for Xiaomi Smart Band 10 5E6F: 00112233445566778899aabbccddeeff
+///
+/// A key alone doesn't say which band it opens, so the line carries the band's Bluetooth name. A
+/// band with several stored keys has them all after the colon, the one that last worked first.
+/// The line is the same in every language.
+enum KeyBackup {
+    private static let marker = "Freeband key"
+
+    /// The message never repeats what was entered.
+    enum Problem: LocalizedError, Equatable {
+        case damaged
+
+        var errorDescription: String? {
+            String(localized: "This backup is incomplete or has other text after it. Copy it again: the whole line and nothing else.")
+        }
+    }
+
+    static func text(name: String, suffix: String?, keys: [String]) -> String {
+        // The first colon ends the name, so the name can't have one.
+        var label = KeyEntry.name(from: name.replacingOccurrences(of: ":", with: " "))
+            .split(whereSeparator: \.isWhitespace).map(String.init)
+        if let suffix, KeyEntry.suffix(from: label.last ?? "") != suffix { label.append(suffix) }
+        let band = label.isEmpty ? "" : " for " + label.joined(separator: " ")
+        return "\(marker)\(band): \(keys.joined(separator: " "))"
+    }
+
+    /// The keys in a backup, in its order, or nil when the text isn't one. Line breaks and
+    /// capitals are fine, and so is text before it, such as a note's title. Without the end of the
+    /// band's name in the backup, `mac` is nil.
+    static func keys(from pasted: String) throws -> [BandKey]? {
+        // A notes app can wrap the line or turn its spaces into non-breaking ones.
+        let text = pasted.split(whereSeparator: \.isWhitespace).joined(separator: " ")
+        guard let start = text.range(of: marker, options: .caseInsensitive),
+              let colon = text[start.upperBound...].firstIndex(of: ":") else { return nil }
+        var words = text[start.upperBound..<colon].split(whereSeparator: \.isWhitespace).map(String.init)
+        if words.first?.lowercased() == "for" { words.removeFirst() }
+        let label = words.joined(separator: " ")
+
+        var rest = text[text.index(after: colon)...].filter { !$0.isWhitespace }
+        guard !rest.isEmpty, rest.count % 32 == 0 else { throw Problem.damaged }
+        var keys: [BandKey] = []
+        while !rest.isEmpty {
+            guard let hex = try? KeyEntry.key(from: String(rest.prefix(32))) else { throw Problem.damaged }
+            keys.append(BandKey(name: KeyEntry.name(from: label), mac: KeyEntry.suffix(from: label), hex: hex))
+            rest.removeFirst(32)
+        }
+        return keys
     }
 }
 
@@ -265,6 +361,40 @@ enum Vault {
     static func bandKey(_ bandID: UUID) -> String? { bandKeys(bandID).first }
     static func removeBandKey(_ bandID: UUID) { remove("band-key-\(bandID.uuidString)") }
 
+}
+
+/// Which stored keys were added since the app started and haven't opened their band yet. One the band
+/// refused gives way to the next key added for it, so a mistyped key doesn't stay behind. A key that
+/// was stored before, or that has worked, is never dropped.
+struct UnprovenKeys {
+    private var added: [UUID: Set<String>] = [:]
+    private var refused: [UUID: Set<String>] = [:]
+
+    /// The keys to store for a band: those it has, without the refused ones, then the new ones.
+    mutating func adding(_ keys: [String], to stored: [String], for bandID: UUID) -> [String] {
+        let new = keys.map { $0.lowercased() }
+        let out = refused.removeValue(forKey: bandID) ?? []
+        added[bandID, default: []].subtract(out)
+        added[bandID, default: []].formUnion(new.filter { out.contains($0) || !stored.contains($0) })
+        return (stored.filter { !out.contains($0) } + new).reduce(into: []) { if !$0.contains($1) { $0.append($1) } }
+    }
+
+    /// The band refused every one of these keys.
+    mutating func refuse(_ keys: [String], for bandID: UUID) {
+        refused[bandID, default: []].formUnion(added[bandID, default: []].intersection(keys))
+    }
+
+    /// This key opened the band.
+    mutating func accept(_ key: String, for bandID: UUID) {
+        added[bandID]?.remove(key)
+        refused[bandID]?.remove(key)
+    }
+}
+
+/// Printing or logging a key by mistake shows only the masked form.
+extension BandKey: CustomStringConvertible, CustomReflectable {
+    var description: String { "BandKey(\(masked))" }
+    var customMirror: Mirror { Mirror(self, children: ["key": masked]) }
 }
 
 extension BandKey {

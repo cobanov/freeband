@@ -286,7 +286,7 @@ struct NotifySheet: View {
     }
 }
 
-/// Model, identity, key, firmware, battery and last sync; read the key again or remove the band.
+/// Model, identity, key, firmware, battery and last sync; read the key again, back it up or remove the band.
 struct AboutBandView: View {
     let bandID: UUID
 
@@ -294,6 +294,7 @@ struct AboutBandView: View {
     @Environment(\.dismiss) private var dismiss
     @Query private var matches: [Band]
     @State private var rereading = false
+    @State private var backingUp = false
 
     init(bandID: UUID) {
         self.bandID = bandID
@@ -311,10 +312,17 @@ struct AboutBandView: View {
                         }
                     }
                     ListCard {
+                        let hasKey = Vault.bandKey(band.id) != nil
                         Button { rereading = true } label: {
-                            ListRow(title: String(localized: "Read the key again"), systemImage: "key", showsDivider: false)
+                            ListRow(title: String(localized: "Read the key again"), systemImage: "key", showsDivider: hasKey)
                         }
                         .buttonStyle(.fbRow)
+                        if hasKey {
+                            Button { backingUp = true } label: {
+                                ListRow(title: String(localized: "Back up the key"), systemImage: "lock", showsDivider: false)
+                            }
+                            .buttonStyle(.fbRow)
+                        }
                     }
                     VStack(alignment: .leading, spacing: FBSpace.xs) {
                         FBDestructiveButton(title: String(localized: "Remove band"),
@@ -334,6 +342,9 @@ struct AboutBandView: View {
         .navigationBarTitleDisplayMode(.inline)
         .sheet(isPresented: $rereading) {
             KeyImportSheet(title: String(localized: "Read the key again")) { _ in rereading = false }
+        }
+        .sheet(isPresented: $backingUp) {
+            if let band = matches.first { KeyBackupSheet(band: band) }
         }
     }
 
