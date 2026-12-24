@@ -15,6 +15,11 @@ Sözleşme `freeband.v1` içinde yalnız **ekleyerek** büyür: yeni tür, yeni 
 | `minute` | `steps`, `heart_rate?`, `spo2?`, `stress?`, `active_calories?`, `distance_m?` | Aktivite dosyasından bir dakika. `ts` dakikanın başı. | üzerine yaz |
 | `sleep` | `end`, `is_nap`, `minutes`, `wake_count`, `efficiency`, `stages`, `hr_min`, `spo2_avg`, `spo2_min`, `hrv_rmssd?` | Bir uyku oturumu. `ts` yatış, `end` kalkış. | üzerine yaz |
 | `score` | `date`, `sleep`, `recovery`, `strain`, `rhr`, `hrv_rmssd`, `confidence`, `contributors`, `algo` | Uygulamanın o gün için hesapladığı skorlar. `ts` o günün yerel gece yarısı. | üzerine yaz |
+| `workout` | `end`, `sport`, `active_s`, `distance_m?`, `steps?`, `active_calories?`, … | Bir antrenmanın özeti. `ts` başlangıç. | üzerine yaz |
+| `reading` | `kind`, `value` | Tek bir ölçüm: elle başlatılan ya da Mi Fitness'tan içe aktarılan. | üzerine yaz |
+| `day` | `date`, `steps`, `sleep_min`, `sleep_score`, … | Uygulamanın o gün için ekranda gösterdiği toplamlar. `ts` o günün yerel gece yarısı. | üzerine yaz |
+
+`workout`, `reading` ve `day` şimdilik yalnız telefondan dışa aktarmada var (aşağıda, "Telefondan dışa aktarma"); webhook'lar göndermez.
 
 `?` ile işaretli alanlar ölçülmediyse gönderilmez (ya da `null` gönderilir). İşaretsiz alanlar her zaman vardır; aşağıda "null olabilir" denenler ölçülmediyse `null` olur.
 
@@ -99,6 +104,76 @@ Katkı nesnesi: `key` gerekli (küçük harfli ad, en fazla 32 karakter, `a–z 
 }
 ```
 
+### `workout`
+
+Bandın özet dosyasından (`docs/ACTIVITY.md` 6.6) ya da içe aktarılan Mi Fitness geçmişinden bir antrenman. Değerler uygulamanın antrenman sayfasındakilerdir. Bandın o spor için ölçmediği alan gönderilmez. Antrenman başladığı güne aittir.
+
+| Alan | Tür | Anlamı |
+|---|---|---|
+| `ts`, `end` | zaman | başlangıç ve bitiş |
+| `sport` | metin | `outdoor_running`, `trail_running`, `treadmill`, `walking`, `outdoor_walking`, `indoor_walking`, `hiking`, `trekking`, `outdoor_cycling`, `indoor_cycling`, `freestyle`, `indoor_fitness`, `hiit`, `rowing`, `elliptical`; başka bir ad da gelebilir |
+| `active_s` | tam sayı, saniye | duraklamalar olmadan süre; uygulamanın "Süre" dediği |
+| `distance_m?` | tam sayı, metre | koşu bandında elle düzeltilmişse düzeltilmiş mesafe |
+| `steps?` | tam sayı | |
+| `active_calories?`, `total_calories?` | tam sayı, kcal | hareketle yakılan ve toplam |
+| `hr_avg?`, `hr_max?`, `hr_min?` | tam sayı, bpm | |
+| `pace_avg?`, `pace_best?` | tam sayı, s/km | `pace_best` en hızlısı |
+| `speed_avg?`, `speed_max?` | sayı, km/sa | en çok iki ondalık |
+| `cadence_avg?`, `cadence_max?` | tam sayı, adım/dk | |
+| `aerobic_effect?`, `anaerobic_effect?` | sayı | antrenman etkisi, en çok iki ondalık |
+| `vo2max?` | tam sayı | |
+| `recovery_h?` | tam sayı, saat | önerilen toparlanma süresi |
+| `load?`, `vitality?` | tam sayı | antrenman yükü ve canlılık puanı |
+
+```json
+{
+  "type": "workout", "ts": "2026-10-13T15:30:00Z", "end": "2026-10-13T16:15:40Z", "sport": "outdoor_running",
+  "active_s": 2700, "distance_m": 7210, "steps": 6900, "active_calories": 480, "total_calories": 534,
+  "hr_avg": 148, "hr_max": 171, "hr_min": 96, "pace_avg": 374, "pace_best": 338, "speed_avg": 9.61,
+  "aerobic_effect": 3.1, "load": 88
+}
+```
+
+### `reading`
+
+| Alan | Tür | Anlamı |
+|---|---|---|
+| `ts` | zaman | ölçüm anı |
+| `kind` | metin | `heart_rate`, `spo2`, `stress` ya da `temperature` |
+| `value` | sayı | bpm, %, 1–100 ya da °C |
+
+Mi Fitness'ın kan oksijeni ve stres ölçümleri de (yaklaşık 10 dakikada bir) böyle saklanır, `minute` içinde değil.
+
+```json
+{ "type": "reading", "ts": "2026-10-13T09:12:07Z", "kind": "spo2", "value": 97 }
+```
+
+### `day`
+
+Uygulamanın bir gün için gösterdiği sayılar. **Dakikaların toplamı günün toplamı olmayabilir:** Bugün ve Eğilimler geçmiş günler için bandın (ya da Mi Fitness'ın) kendi günlük özetini gösterir, dakikalar eksik kalmış olabilir. O yüzden toplamlar ayrı bir kayıttır.
+
+`date` ve `type` dışındaki her değer `null` olabilir: uygulama da o gün için bir şey göstermiyordur.
+
+| Alan | Tür | Nereden |
+|---|---|---|
+| `ts` | zaman | `date` gününün kendi saat dilimindeki (`tz_offset_min`) gece yarısı |
+| `date` | `YYYY-MM-DD` | bandın yerel günü |
+| `steps` | tam sayı | günlük özet; birden çok özet varsa en büyüğü. Bugün için özet, dakika toplamı ve son canlı okumadan en büyüğü |
+| `active_calories`, `total_calories` | tam sayı, kcal | günlük özet. `total_calories` bandın ikinci kalori değeri [TAHMİN] (`docs/ACTIVITY.md`, slot 13); uygulama göstermez |
+| `moving_min` | tam sayı, dk | bandın "Hareket" dakikaları (dakikaların etkinlik düzeyinden) |
+| `active_min` | tam sayı, dk | uygulamanın "Aktif dakika"sı: nabız bölgeleri 1–5 |
+| `stood_hours` | tam sayı | ayakta geçen saat sayısı |
+| `sleep_min` | tam sayı, dk | o gün biten gece: uykuda geçen süre |
+| `nap_min` | tam sayı, dk | o gün biten öbür uykular, yatakta geçen süreyle; skoru olmayan günde `null` |
+| `sleep_score`, `recovery`, `strain`, `rhr`, `hrv_rmssd` | `score` gibi | günün skorları. `rhr` skorda yoksa bandın günlük özetinden |
+| `hr_avg`, `hr_min`, `hr_max` | tam sayı, bpm | günlük özet |
+| `stress_avg`, `stress_min`, `stress_max` | tam sayı | günlük özet |
+| `spo2_avg` | sayı, % | gecenin ortalaması, yoksa günlük özet |
+| `spo2_min`, `spo2_max` | tam sayı, % | günlük özet |
+| `training_load`, `training_load_week` | tam sayı | günlük özet |
+| `vitality`, `recovery_h` | tam sayı | günlük özet: birikmiş canlılık puanı, toparlanma saati |
+| `workouts`, `workout_s` | tam sayı | o gün başlayan antrenmanların sayısı ve toplam `active_s` değeri; yoksa 0 |
+
 ### Geçerli ölçüm aralıkları
 
 Nabız **30–220** bpm, SpO2 **70–100** %, stres **1–100**. `minute`, `sleep` ve `score` bu aralığın dışını kabul etmez. `live.heart_rate` geriye uyum için 0–250 kabul edilir (0 = ölçülmedi), ama hub'ın özetleri ve paneli yalnız 30–220 arasını nabız sayar.
@@ -139,6 +214,63 @@ Nabız **30–220** bpm, SpO2 **70–100** %, stres **1–100**. `minute`, `slee
 - `device.id`: uygulamanın her bant için bir kez ürettiği rastgele UUID (bandın MAC'i ya da seri numarası değil). `device.model`: `band10` ya da `band10pro`.
 - `summary.date` cihazın saat dilimindeki gün.
 - Bir gövdede en fazla 5000 örnek, en fazla 512 KB. Bir günün dakikaları (en fazla 1440) bir gövdeye sığar; birden çok gün için birden çok gövde gönderin.
+
+## Telefondan dışa aktarma
+
+Ayarlar › Veri › "İçe aktarma ve yedek" › "Verilerimi kaydet" iki dosyadan birini yazar. İkisinde de telefonda saklanan **bütün günler** ve aynı kayıtlar vardır: yukarıdaki türler, bütün bantlardan. Freeband'e geri getirmek için olan dosya bu değil, tam yedektir (`docs/BACKUP.md`).
+
+Dosyada **olmayanlar:** bandın anahtarı ve Bluetooth adresi, webhook'lar, profil, bandın ham dosyaları, uykunun tek tek nabız ve RR değerleri, aynı uykuyu anlatan ikinci dosya (uygulama yalnız birini kullanır).
+
+### Her kayda eklenenler
+
+| Alan | Hangi kayıtta | Anlamı |
+|---|---|---|
+| `device_id` | hepsi | bandın `devices` içindeki `id`'si |
+| `date` | hepsi | kaydın uygulamada göründüğü gün. Uyku uyanılan güne, antrenman başladığı güne aittir. Tabloları birbirine bununla (ve `device_id` ile) bağlayın |
+| `tz_offset_min` | hepsi | o kaydın saat dilimi, UTC'nin kaç dakika doğusu: `ts` + bu = yerel saat |
+| `source` | `minute`, `sleep`, `workout`, `reading`, `day` | `band`: bandın kendi kaydı. `mifitness`: içe aktarılmış. `mixed`: ikisi birden; uygulama "Bir kısmı Mi Fitness'tan içe aktarıldı" der |
+| `asleep_min` | `sleep` | uykuda geçen dakika: derin + hafif + REM; band evreleri ayırmadıysa yataktaki süre eksi uyanık |
+
+- **Ölçülmeyen evre 0 değildir.** Dışa aktarmada bandın ayırmadığı evre (`minutes` içindeki `deep`, `light`, `rem`, `awake`) ve bilinmeyen `wake_count` `null`'dur, CSV'de boş hücre; 0 "ölçüldü, yoktu" demektir. REM'siz evreler olabilir. Webhook'ta bu alanlar her zaman sayıdır, orada bilinmeyen de 0 gelir.
+- Bir dakikanın `source` değeri gününkidir: karışık bir günde dakikanın hangisinden geldiği saklanmaz.
+- `score`'un `source`'u yoktur, onu hep Freeband hesaplar; neye dayandığı `day` kaydında yazar. `live` ve `battery` hep banttandır.
+- `live`, `battery` ve `score` için `date` ve `tz_offset_min` telefonun o andaki saat dilimindendir. Öbürlerinde bandın (ya da Mi Fitness kaydının) saat dilimidir. `reading` kendi saat dilimini saklamaz: gününün öbür kayıtlarınınkini taşır, yoksa telefonunkini.
+
+### JSON
+
+`freeband-json-<tarih>.zip` içinde tek dosya, `freeband.json`. Zip, çünkü iki yılın dakikaları 100 MB'ı aşan metindir ve neredeyse hepsi tekrardır.
+
+```json
+{ "schema": "freeband.v1", "exported_at": "2026-10-13T21:00:02Z", "app_version": "0.4 (8)", "tz": "Europe/Istanbul",
+  "devices": [{ "id": "5B0E…", "name": "Xiaomi Smart Band 10 Pro 5E6F", "model": "band10pro" }],
+  "samples": [], "minutes": [], "sleep": [], "scores": [], "workouts": [], "readings": [], "days": [] }
+```
+
+`samples` `live` ve `battery` kayıtlarıdır; öbür listeler adlarının türünü taşır. Her liste vardır, boş olabilir. Her kayıt kendi satırındadır, böylece büyük bir dosya satır satır da okunabilir.
+
+### CSV
+
+`freeband-csv-<tarih>.zip` içinde **tablo başına bir CSV:** `days.csv`, `minutes-<yıl>.csv`, `sleep.csv`, `scores.csv`, `workouts.csv`, `readings.csv`, `samples.csv`, `devices.csv`.
+
+- **Neden ayrı dosyalar?** Bir gecenin, bir dakikanın ve bir antrenmanın sütunları ortak değildir. Tek tabloda satırların çoğu hücresi boş olur, her satırın anlamı da `type`'a göre değişirdi; hesap tablosunda ne toplanır ne sıralanır. Eski sunucunun `export.csv`'si de aynı sebeple dosya başına tek tabloydu. Zip hepsini yine tek dosyada tutar.
+- **Neden yıl başına bir dakika dosyası?** Bir yıl en çok 527 040 dakikadır; Excel bir sayfada 1 048 576 satır açar. Yıl `date`'in yılıdır. Dakikası olmayan yılın dosyası yoktur; öbür dosyalar boşken de başlık satırıyla vardır.
+- UTF-8, virgül, RFC 4180 (satır sonu `\r\n`, gerekirse tırnak), ondalık ayırıcı nokta. Olmayan değer boş hücredir.
+- Sütun adları JSON'daki alan adlarıdır. Ek olarak `device_name` ve hesap tablosunun tarih olarak tanıdığı yerel saat vardır: `local_time` ve bitişi olanlarda `local_end` (`2026-10-13 10:42:00`).
+- İç içe alanlar açılır: `minutes` → `deep_min`, `light_min`, `rem_min`, `awake_min`; `confidence` → `sleep_confidence`, `recovery_confidence`, `strain_confidence`. `stages` ve `contributors` hücreleri JSON metnidir.
+- `type` sütunu yalnız `samples.csv`'dedir: orada iki tür var.
+
+### Cihazda denendi
+
+[ÖLÇÜM] iPhone, deneme sürümü 0.5.3 (190), 2026-12-25, Smart Band 9 ve Mi Fitness'tan içe aktarılmış gerçek bir geçmiş:
+
+- İki dosyada da 625 gün ve skor, 425 343 dakika, 657 uyku, 29 antrenman, 1643 tekil ölçüm, 95 canlı ve pil okuması var. Zip'ler 3,6 MB (CSV) ve 2,5 MB (JSON).
+- CSV ile JSON hücre hücre karşılaştırıldı: 4 733 865 değer, farklı olan yok.
+- 623 gün `mifitness`, 2 gün `mixed`.
+- 315 uykuda REM, 87 uykuda (29 gece, 58 kısa uyku) bütün evreler boş. Bir önceki deneme sürümü (188) bunları 0 yazıyordu; onun dosyalarında 0 "ölçülmedi" de demek olabilir.
+- Dosyalarda bandın Bluetooth adresi ve anahtarı yok.
+- Bu sürümde dosya adındaki `<tarih>` UTC günüydü: gece 3'te yapılan dosyanın adında bir önceki gün yazıyordu. Sonraki sürümlerde telefonun saat dilimindeki gündür.
+
+[ÖLÇÜM] Aynı iPhone, deneme sürümü 0.5.3 (198), 2026-12-25: dört gün (2025-08-20, 2026-06-15, 2026-12-10, 2026-12-24) uygulamanın ekranında `days.csv` ile karşılaştırıldı. Adım, aktif kalori, hareket, uyku süresi, dinlenme nabzı, nabız aralığı ve üç skor hepsinde aynı; son günde stres, kan oksijeni ve uyku evreleri de. Yerel saatle 03:34'te (UTC'de bir önceki gün) yapılan CSV'nin adında `2026-12-25` yazıyor.
 
 ## Webhook imzası
 
@@ -198,6 +330,8 @@ Ortak parametreler:
 - Herhangi bir kaynakta verisi olan gün listede yer alır; hiç verisi olmayan gün yer almaz. Varsayılan aralık bugün dahil son 14 gün, en fazla 366 gün.
 
 ### Dışa aktarma
+
+Sunucununki, tarihî. Telefonunki yukarıda: "Telefondan dışa aktarma".
 
 - `export.json` her türü içerir: `samples` (live, battery), `minutes`, `sleep`, `scores`; öğeler okuma uç noktalarındakiyle aynı. `type` verilirse yalnız o tür dolu gelir.
 - `export.csv` düz tablodur, dosya başına bir tablo: varsayılan (ya da `type=live`/`battery`) canlı ve pil örnekleri (`device_id,type,ts,steps,calories,heart_rate,standing_hours,level`); `type=minute`, `type=sleep`, `type=score` o türün kendi sütunlarıyla gelir. `stages` ve `contributors` hücreleri JSON metnidir (RFC 4180'e göre tırnaklı).

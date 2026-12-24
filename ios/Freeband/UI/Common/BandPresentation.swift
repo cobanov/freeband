@@ -136,9 +136,13 @@ struct ShareItem: Identifiable {
 
 struct ActivitySheet: UIViewControllerRepresentable {
     let items: [Any]
+    /// The files went somewhere, rather than the sheet being closed.
+    var shared: (() -> Void)?
 
     func makeUIViewController(context: Context) -> UIActivityViewController {
-        UIActivityViewController(activityItems: items, applicationActivities: nil)
+        let controller = UIActivityViewController(activityItems: items, applicationActivities: nil)
+        controller.completionWithItemsHandler = { _, completed, _, _ in if completed { shared?() } }
+        return controller
     }
 
     func updateUIViewController(_ controller: UIActivityViewController, context: Context) {}

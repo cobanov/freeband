@@ -60,6 +60,35 @@ final class MinuteDay {
         updatedAt = Date()
     }
 
+    /// A day the band has no minutes for. The packed arrays go over as they are; those the copy
+    /// doesn't have stay empty, which reads as "no value".
+    init(bandID: UUID, imported draft: ImportedDayDraft) {
+        self.bandID = bandID
+        update(imported: draft)
+    }
+
+    func update(imported d: ImportedDayDraft) {
+        day = d.day.string
+        dayIndex = d.day.index
+        tzOffsetMinutes = d.tzOffsetMinutes
+        steps = d.steps
+        distance = d.distance
+        kcal = d.kcal
+        heartRate = d.heartRate
+        spo2 = Data()
+        stress = Data()
+        energy = Data()
+        activity = d.records.moving == nil ? Data() : Packed.pack8(d.records.activityLevels)
+        sourceFileIDs = [ImportSource.miFitness]
+        recordCount = d.recordCount
+        updatedAt = Date()
+    }
+
+    /// Some of the day's minutes, or all of them, come from an import.
+    var hasImported: Bool { sourceFileIDs.contains(ImportSource.miFitness) }
+    /// All of them do.
+    var isImported: Bool { sourceFileIDs == [ImportSource.miFitness] }
+
     var dayKey: DayKey { DayKey(index: dayIndex) }
 
     var series: MinuteSeries {
@@ -77,6 +106,51 @@ final class MinuteDay {
     }
 
     var draft: MinuteDayDraft { MinuteDayDraft(series: series, sourceFileIDs: sourceFileIDs) }
+}
+
+/// One local day of an imported Mi Fitness copy (docs/MIFITNESS-EXPORT.md section 7). To an import
+/// what ActivityBlob is to the band's records: the other rows here are made from it, so it stays
+/// when they are dropped and parsed again.
+@Model
+final class ImportedDay {
+    var bandID: UUID = UUID()
+    var day: String = ""
+    var dayIndex: Int = 0
+    var tzOffsetMinutes: Int = 0
+    /// Packed like MinuteDay's; empty when the copy has no minutes for the day.
+    var steps: Data = Data()
+    var distance: Data = Data()
+    var kcal: Data = Data()
+    var heartRate: Data = Data()
+    /// JSON of ImportedRecords: the day's totals, sleeps and workouts.
+    var records: Data = Data()
+    /// ActivityIngest.importVersion the other rows were last made with; 0 = not made yet.
+    var appliedVersion: Int = 0
+    var importedAt: Date = Date()
+
+    init(bandID: UUID, draft: ImportedDayDraft) {
+        self.bandID = bandID
+        update(from: draft)
+    }
+
+    func update(from d: ImportedDayDraft) {
+        day = d.day.string
+        dayIndex = d.day.index
+        tzOffsetMinutes = d.tzOffsetMinutes
+        steps = d.steps
+        distance = d.distance
+        kcal = d.kcal
+        heartRate = d.heartRate
+        records = (try? JSONEncoder().encode(d.records)) ?? Data()
+        appliedVersion = 0
+        importedAt = Date()
+    }
+
+    var draft: ImportedDayDraft {
+        ImportedDayDraft(day: DayKey(index: dayIndex), tzOffsetMinutes: tzOffsetMinutes, steps: steps, distance: distance,
+                         kcal: kcal, heartRate: heartRate,
+                         records: (try? JSONDecoder().decode(ImportedRecords.self, from: records)) ?? ImportedRecords())
+    }
 }
 
 /// The band's own daily summary for one day.
@@ -165,7 +239,7 @@ final class DaySummary {
 final class SleepRecord {
     var bandID: UUID = UUID()
     var sourceFileID: String = ""
-    /// "details" (sleep file) or "stages" (sleep stages file).
+    /// "details" (sleep file), "stages" (sleep stages file) or "imported" (a Mi Fitness copy).
     var kind: String = "details"
     var fileVersion: Int = 0
     var bedTime: Date = Date()
@@ -391,6 +465,13 @@ final class DailyScore {
     init(bandID: UUID, result: DayScoreResult) {
         self.bandID = bandID
         update(from: result)
+    }
+
+    /// An empty row, for a backup to fill.
+    init(bandID: UUID, day: DayKey) {
+        self.bandID = bandID
+        self.day = day.string
+        dayIndex = day.index
     }
 
     func update(from r: DayScoreResult) {
