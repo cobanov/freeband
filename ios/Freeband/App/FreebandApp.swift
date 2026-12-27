@@ -97,7 +97,10 @@ struct RootView: View {
         .onChange(of: link.bluetooth) { _, state in
             if state == .poweredOn, scenePhase == .active { autoSync() }
         }
-        .onChange(of: selectedBand) { model.updateHold() }
+        .onChange(of: selectedBand) {
+            model.refreshWidget(.selectionChanged)
+            model.updateHold()
+        }
         .onChange(of: bands.count) { model.updateHold() }
         .fullScreenCover(isPresented: Binding(get: { model.phoneRinging }, set: { if !$0 { model.stopFindPhone() } })) {
             FindPhoneView()

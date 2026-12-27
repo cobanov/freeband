@@ -75,7 +75,7 @@ The docs are in Turkish, except `docs/BLE-V1.md` and `docs/STAY-CONNECTED.md`.
 
 | Path | What |
 |---|---|
-| `ios/` | the SwiftUI app (iOS 17+). Generate the project with [XcodeGen](https://github.com/yonaskolb/XcodeGen) (`cd ios && xcodegen generate`). |
+| `ios/` | the SwiftUI app (iOS 17+). Generate the project with [XcodeGen](https://github.com/yonaskolb/XcodeGen) (`cd ios && xcodegen generate`). For [Home Screen widgets](docs/WIDGETS.md), use `xcodegen generate --spec widgets.yml` in `ios/`. |
 | `ios/tests/` | standalone test harnesses: protocol vectors, key reader, activity parsers, analytics, ingest |
 | `hub/` | the website, freeband.cobanov.dev (a Cloudflare Worker with Hono; vitest) |
 | `design/`, `scripts/` | design tokens shared by the app and the website, plus their generator |

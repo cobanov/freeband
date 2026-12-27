@@ -64,5 +64,7 @@
 	<array>
 		<string>UIInterfaceOrientationPortrait</string>
 	</array>
+	<key>WidgetAppGroup</key>
+	<string>$(WIDGET_APP_GROUP)</string>
 </dict>
 </plist>
