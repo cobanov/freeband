@@ -1,0 +1,41 @@
+# Opt in to App Groups without changing the app-only signing and sideloading paths.
+include:
+  - project.yml
+settings:
+  base:
+    WIDGET_APP_GROUP: group.dev.cobanov.freeband
+    CODE_SIGN_ENTITLEMENTS: Widgets.entitlements
+targets:
+  Freeband:
+    dependencies:
+      - target: FreebandWidgets
+        embed: true
+  FreebandWidgets:
+    type: app-extension
+    platform: iOS
+    sources:
+      - path: FreebandWidgets
+      - path: Freeband/App/HealthSnapshot.swift
+      - path: Freeband/Analytics/Confidence.swift
+      - path: Freeband/UI/Design/Tokens.generated.swift
+      - path: Freeband/UI/Design/Tokens.swift
+      - path: Freeband/UI/Design/Typography.swift
+      - path: Freeband/Resources/Fonts
+    info:
+      path: FreebandWidgets/Info.plist
+      properties:
+        CFBundleDisplayName: Freeband
+        CFBundleDevelopmentRegion: en
+        CFBundleLocalizations: [en, tr]
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        WidgetAppGroup: $(WIDGET_APP_GROUP)
+        UIAppFonts: [OpenSauceSans-Regular.otf, OpenSauceSans-Medium.otf, OpenSauceSans-SemiBold.otf]
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: dev.cobanov.freeband.widgets
+        TARGETED_DEVICE_FAMILY: "1"
+        SKIP_INSTALL: YES
+        APPLICATION_EXTENSION_API_ONLY: YES

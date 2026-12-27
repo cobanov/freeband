@@ -5,6 +5,7 @@ import SwiftData
 import SwiftUI
 import UIKit
 import UserNotifications
+import WidgetKit
 
 /// Ties the band session to storage and integrations: every observation is stored as it
 /// arrives; every activity file is stored, then parsed into the derived models; when a session
@@ -100,6 +101,7 @@ final class AppModel: ObservableObject {
         mergeDuplicateBands()
         observeDayChanges()
         AppModel.shared = self
+        refreshWidget(isDemo ? .clear : .selectionChanged)
         if !isDemo {
             // At launch, also when iOS relaunches the app in the background for the held session.
             // The log line marks a new process: what came before it in the log is gone.
@@ -316,6 +318,16 @@ final class AppModel: ObservableObject {
         return bands.first { $0.id.uuidString == selected } ?? bands.first
     }
 
+    /// Ask for the current selection after async work. A previous session can still be finishing
+    /// after a band switch, removal or a switch to the in-memory demo store.
+    func refreshWidget(_ reason: WidgetPublisher.Reason = .refresh) {
+        guard Self.shared === self, let url = HealthSnapshot.fileURL else { return }
+        let current = isDemo || reason == .clear ? nil : selectedBand()
+        if WidgetPublisher.update(context: context, band: current, to: url, reason: reason) {
+            WidgetCenter.shared.reloadTimelines(ofKind: HealthSnapshot.kind)
+        }
+    }
+
     /// The band asked the phone to ring, or to stop.
     private func findPhone(_ id: UUID, _ ring: Bool) {
         guard ring else {
@@ -398,6 +410,8 @@ final class AppModel: ObservableObject {
             sessionIngest = IngestSummary()
             runPendingRollups()
             if completedSync {
+                // A sync with no new files still moves lastSyncAt.
+                refreshWidget()
                 writeBackSleep(id)
                 await notifyMorningSummary(id)
             }
@@ -555,6 +569,7 @@ final class AppModel: ObservableObject {
         for (band, day) in work where self.band(band) != nil {
             DailyRollup.recompute(context: context, bandID: band, from: day, profile: profile)
         }
+        refreshWidget()
     }
 
     /// At launch: files below the current parser version, scores below the current algorithm.
@@ -653,6 +668,7 @@ final class AppModel: ObservableObject {
 
     /// Publishes a new `today` when the calendar day differs from the one shown.
     func refreshDay() {
+        refreshWidget()
         let start = Calendar.current.startOfDay(for: Date())
         guard start != today else { return }
         today = start

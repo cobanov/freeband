@@ -25,6 +25,7 @@ targets:
       path: Freeband/Info.plist
       properties:
         CFBundleDisplayName: Freeband
+        WidgetAppGroup: $(WIDGET_APP_GROUP)
         UIAppFonts: [OpenSauceSans-Regular.otf, OpenSauceSans-Medium.otf, OpenSauceSans-SemiBold.otf]
         CFBundleDevelopmentRegion: en
         CFBundleLocalizations: [en, tr]

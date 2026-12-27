@@ -46,16 +46,21 @@ final class AppSession: ObservableObject {
     static let storeSetAsideKey = "storeSetAside"
 
     private static func recovered(after error: Error, demo: Bool) -> ModelContainer {
-        let url = ModelConfiguration().url
+        let url = ModelConfiguration(groupContainer: .none).url
         let stamp = Int(Date().timeIntervalSince1970)
         for suffix in ["", "-wal", "-shm"] {
             let file = URL(fileURLWithPath: url.path + suffix)
             try? FileManager.default.moveItem(at: file, to: URL(fileURLWithPath: url.path + ".set-aside-\(stamp)" + suffix))
         }
         UserDefaults.standard.set("\(Date().formatted(date: .abbreviated, time: .shortened)): \(error.localizedDescription)", forKey: storeSetAsideKey)
-        if let fresh = try? ModelContainer(for: Schema(models), configurations: ModelConfiguration(isStoredInMemoryOnly: demo)) { return fresh }
+        if let fresh = try? ModelContainer(for: Schema(models), configurations: configuration(demo: demo)) { return fresh }
         // shortcut: nothing is saved in this state; it only keeps the app from crashing at launch.
-        return try! ModelContainer(for: Schema(models), configurations: ModelConfiguration(isStoredInMemoryOnly: true))
+        return try! ModelContainer(for: Schema(models), configurations: configuration(demo: true))
+    }
+
+    /// Keep SwiftData in the original app sandbox even when the widget App Group is enabled.
+    private static func configuration(demo: Bool) -> ModelConfiguration {
+        ModelConfiguration(isStoredInMemoryOnly: demo, groupContainer: .none)
     }
 
     private static func make(demo: Bool) -> (ModelContainer, AppModel) {
@@ -63,8 +68,7 @@ final class AppSession: ObservableObject {
         do {
             // New models and the two new ActivityBlob attributes all have defaults, so an existing
             // store migrates lightweight (no VersionedSchema needed for this step).
-            container = try ModelContainer(for: Schema(models),
-                                           configurations: ModelConfiguration(isStoredInMemoryOnly: demo))
+            container = try ModelContainer(for: Schema(models), configurations: configuration(demo: demo))
         } catch {
             container = recovered(after: error, demo: demo)
         }

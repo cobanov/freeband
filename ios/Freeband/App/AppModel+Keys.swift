@@ -50,6 +50,7 @@ extension AppModel {
         monitoring = monitoring.filter { !$0.key.hasPrefix(id.uuidString) }
         context.delete(band)
         try? context.save()
+        refreshWidget(.selectionChanged)
         updateHold()
     }
 
@@ -60,6 +61,7 @@ extension AppModel {
         ActivityIngest.deleteDerived(context: context, bandID: nil, includingScores: true)
         pendingRollup = [:]
         try? context.save()
+        refreshWidget(.clear)
         setCalibration(nil)
     }
 }
